@@ -1281,7 +1281,6 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       },
       enter(){ const g = g0(); if (g && g.marks.every(m => m === -1)) g.marks = g.marks.map(() => 0); },
       done(){ const g = g0(); return !!g && g.marks.includes(2) && g.marks.includes(1); } },
-    
     { sel:'#tray', title:'The keyboard tracks results',
       body(){
         const g = g0(); if (!g) return 'Just like in wordle, the keyboard colors each letter based on the results of your guesses.';
