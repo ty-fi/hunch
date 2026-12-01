@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hunch</title>
-<meta name="description" content="A notepad for 5-, 6- and 7-letter word games. Keep track of what you know and what you suspect. It never suggests words.">
+<meta name="description" content="A notepad for 5-, 6- and 7-letter word games. It never suggests words.">
 <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12171d" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1274,7 +1274,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
         const said = parts.length > 2 ? parts.slice(0, -1).join(', ')+', and '+parts[parts.length-1] : parts.join(' and ');
       return 'Just like in wordle: '+said+'.';
       } },
-    { sel:'#tray', title:'It knows where you are',
+    { sel:'#tray', title:'This keyboard tracks spot-specific info',
       enter(){ const g = g0(), j = g ? g.marks.indexOf(1) : -1; ui.cursor = {row:'e', slot: j >= 0 ? j : 0}; },
       body(){
         const g = g0(), j = g ? g.marks.indexOf(1) : -1;
@@ -1301,7 +1301,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     { sel:'.sketch-list', title:'Hunches work independently',
       body:"Hunches show the results from the guesses you've entered, but they don't keep any letters you marked in another hunch."},
     { sel:'.sketch.active', title:'Switching hunches',
-      body:"The blue border shows which hunch you're on; the keyboard shows notes for your only that huhnch. To switch, tap any tile in another hunch." },
+      body:"The blue border shows which hunch you're on; the keyboard shows marked letters for that hunch. Tap a tile on another hunch to switch to it." },
     { sel:'.ledger', title:'Letter grid',
       body:"Open the letter grid to see every letter in every spot at once. The grid shows any info you have about multiple occurrences: 2+ means at least two, ×1 means exactly one.\n\nSpaces with a \"!\" haven't been guessed yet but have been logically narrowed down to one space." },
     { sel:'#lenSwitch', title:'Word length',
