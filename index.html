@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Scratchle</title>
-<meta name="description" content="A scratchpad for 5-, 6- and 7-letter word games. Keep track of what you know and what you suspect. It never suggests words.">
+<title>Hunchle</title>
+<meta name="description" content="A notepad for 5-, 6- and 7-letter word games. Keep track of what you know and what you suspect. It never suggests words.">
 <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12171d" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Scratchle">
+<meta name="apple-mobile-web-app-title" content="Hunchle">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -329,7 +329,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
 <div class="wrap">
   <header class="top">
     <div class="title-row">
-      <h1>Scratchle</h1>
+      <h1>Hunchle</h1>
       <div class="lenswitch" id="lenSwitch" role="radiogroup" aria-label="Word length">
         <span class="ls-knob" id="lsKnob" aria-hidden="true"></span>
       </div>
@@ -349,23 +349,23 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     <summary>How it works</summary>
     <div class="help-body">
       <p>This is a place to think. It never suggests words.</p>
-      <p><b>Scratches.</b> Each scratch row keeps its own hunches, so you can try several theories side by side; the <b>+</b> next to Scratches starts another. Select a tile and type, or drag letters in. In a scratch the cursor stays on the tile you selected: a new letter replaces it, and the same letter again (or tapping the tile again) cycles <b>maybe here</b>, <b>doubt here</b>, no hunch. The scratch with the blue border is <b>active</b>; tap a scratch, or its circle, to make it active. Faint letters mark spots you've already confirmed.</p>
-      <p><b>Guess row.</b> The bottom row works like the game: the cursor moves along as you type, and <b>Enter</b> plays it. The keyboard shows the active scratch's hunches while you type there. Enter on a scratch copies it into the guess row. Tap a played guess's tiles until they match the game's colors: gray, yellow, green. <b>&#x2715;</b> removes a guess or a scratch.</p>
-      <p><b>Word check.</b> When a scratch or the guess row is full, it's checked against a word list, and a dashed red <b>Probably not a word</b> chip appears if it isn't there. Your game's list may differ a little.</p>
+      <p><b>Hunches.</b> Each row in the middle is a hunch: a word you think might work. Each hunch works independently, so you can try several ideas side by side. The <b>+</b> next to Hunches starts another. Select a tile and type, or drag letters in. In a hunch the cursor stays on the tile you selected: a new letter replaces it, and the same letter again (or tapping the tile again) calls it <b>maybe</b>, then <b>doubtful</b>, then clears it. The hunch with the blue border is the <b>current</b> one; tap a hunch, or its circle, to switch. Faint letters show spots you've already confirmed.</p>
+      <p><b>Next guess.</b> The bottom row works like the game: the cursor moves along as you type, and <b>Enter</b> plays it. While you type there, the keyboard follows the current hunch. Enter on a hunch copies it into the next guess. Tap a played guess's tiles until they match the game's colors: gray, yellow, green. <b>&#x2715;</b> removes a guess or a hunch.</p>
+      <p><b>Word check.</b> When a hunch or the next guess is full, it's checked against a word list, and a dashed red <b>Probably not a word</b> chip appears if it isn't there. Your game's list may differ a little.</p>
       <p><b>About the word list.</b> The check uses <b>ENABLE</b> (Enhanced North American Benchmark Lexicon), a public-domain list of about 173,000 English words that many word games are built on. Only its 5-, 6- and 7-letter words are used here, about 47,000 in all. This copy comes from <a href="https://github.com/dolph/dictionary" target="_blank" rel="noopener">github.com/dolph/dictionary</a> (enable1.txt).</p>
-      <p><b>Keyboard.</b> Key colors show what you know about each letter. For the spot the cursor is on, keys also show the active scratch's <b>?</b> maybe and gray <b>&#x2715;</b> doubt, and red <b>&#x2715;</b> for ruled out. The arrows move between spots.</p>
-      <p><b>Grid.</b> Open it to see every letter in every spot. Each cell is about one spot: green <b>here</b>, <b>&#x2715;</b> ruled out, or the active scratch's hunches. Facts from your guesses fill in on their own; pick a mark and tap or drag to add your own. Here and Not here apply everywhere; Maybe and Doubt go to the active scratch.</p>
+      <p><b>Keyboard.</b> Key colors show what you know about each letter. For the spot the cursor is on, keys also show the current hunch's <b>?</b> maybe and gray <b>&#x2715;</b> doubtful letters, and red <b>&#x2715;</b> for ruled out. The arrows move between spots.</p>
+      <p><b>Grid.</b> Open it to see every letter in every spot. Each cell is about one spot: green <b>here</b>, <b>&#x2715;</b> ruled out, or the current hunch's maybe and doubtful letters. Facts from your guesses fill in on their own. To add your own, pick Here, Not here, Maybe or Doubtful above the grid, then tap or drag across cells. Here and Not here apply everywhere; Maybe and Doubtful apply to the current hunch.</p>
       <p><b>Letter labels</b> down the left side describe the whole word. Amber means the letter is in the word somewhere; struck through means it isn't. <b>2+</b> means at least two copies, and <b>&times;1</b> means exactly one (the game showed a gray copy alongside). Once every copy of a letter is placed, its other spots are ruled out. A green <b>!</b> marks the only spot left where a letter can go.</p>
     </div>
   </details>
 
   <div class="note" id="iosHint" hidden>
-    <span>Add Scratchle to your Home Screen: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</span>
+    <span>Add Hunchle to your Home Screen: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</span>
     <button class="btn sm" id="iosHintClose" type="button">Got it</button>
   </div>
 
   <div class="note" id="exampleNote" hidden>
-    <span><strong>Example game.</strong> Two guesses are played and a few hunches are marked so you can see how it works.</span>
+    <span><strong>Example game.</strong> Two guesses are played and two hunches are started so you can see how it works.</span>
     <button class="btn sm" id="exampleClear" type="button">Start my own game</button>
     <button class="btn sm" id="exampleKeep" type="button">Keep it</button>
   </div>
@@ -423,12 +423,12 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     2:{label:'In word', long:'In the word, spot not confirmed'},
     3:{label:'Not in word', long:'Confirmed not in the word'},
     4:{label:'Not here', long:'Confirmed not in this spot'},
-    5:{label:'Maybe here', long:'Hunch: could go in this spot'},
-    6:{label:'Doubt here', long:'Hunch: probably not this spot'}
+    5:{label:'Maybe', long:'Maybe in this spot'},
+    6:{label:'Doubtful', long:'Doubtful in this spot'}
   };
   const BRUSH_GROUPS = [
     {name:'Known', items:[[1,'1'],[4,'2']]},
-    {name:'Hunch (active scratch)', items:[[5,'3'],[6,'4']]},
+    {name:'In the current hunch', items:[[5,'3'],[6,'4']]},
     {name:'', items:[[0,'0']]}
   ];
   const KEY_TO_BRUSH = {'1':1,'2':4,'3':5,'4':6,'0':0};
@@ -583,7 +583,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   function setActive(r, quiet){
     if (B().active === r) return;
     B().active = r; save();
-    if (!quiet) toast('Scratch '+(r+1)+' is active');
+    if (!quiet) toast('Hunch '+(r+1)+' is now current');
   }
   // Each length keeps its own board, so switching is safe and needs no confirmation.
   function requestLength(n){ setLength(n); }
@@ -642,7 +642,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       const d = disp(L, s, sk);
       if (d.v === 3){ if (!seen.has(L)) bad.push(L+' is not in the word'); seen.add(L); }
       else if (d.v === 4){ const h = F.hereAt[s]; bad.push(h && h !== L ? 'Spot '+(s+1)+' is '+h : L+" can't go in spot "+(s+1)); }
-      else if (d.v === 6) hunch.push(L+' in spot '+(s+1)+' goes against a hunch');
+      else if (d.v === 6) hunch.push(L+' is doubtful in spot '+(s+1));
       const m = mustAt(s);
       if (m && m !== L && d.v !== 3 && d.v !== 4) bad.push('Spot '+(s+1)+' must be '+m);
     });
@@ -787,7 +787,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^[a-zA-Z]$/.test(e.key)){ e.preventDefault(); typeLetter(e.key.toUpperCase()); return; }
-    if (e.key in KEY_TO_BRUSH){ ui.brush = KEY_TO_BRUSH[e.key]; renderBrushes(); toast('Mark: '+STATES[ui.brush].long); return; }
+    if (e.key in KEY_TO_BRUSH){ ui.brush = KEY_TO_BRUSH[e.key]; renderBrushes(); toast('Grid: '+STATES[ui.brush].long); return; }
     if (e.key==='Backspace' || e.key==='Delete'){ e.preventDefault(); backspace(); return; }
     if (e.key==='ArrowLeft'){ e.preventDefault(); moveCursor(-1,0); }
     else if (e.key==='ArrowRight'){ e.preventDefault(); moveCursor(1,0); }
@@ -951,7 +951,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       }
     });
     colHeads.forEach((h,s) => h.classList.toggle('on', ui.cursor.slot===s));
-    $('gridSub').textContent = B().sketches.length > 1 ? 'Hunches from scratch '+(B().active+1) : '';
+    $('gridSub').textContent = B().sketches.length > 1 ? 'Showing hunch '+(B().active+1) : '';
   }
   // Key fill shows what you know about the letter overall. Corner marks show the active
   // sketch's hunches (and ruled-out facts) for the spot the cursor is on.
@@ -963,8 +963,8 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       if (!F.out(L)){
         const d = disp(L, s, sk);
         if (d.v === 4){ cls += ' sp-not'; badge = '✕'; note = ', ruled out in spot '+(s+1); }
-        else if (d.v === 5){ cls += ' sp-maybe'; badge = '?'; note = ', maybe in spot '+(s+1); }
-        else if (d.v === 6){ cls += ' sp-doubt'; badge = '✕'; note = ', doubt in spot '+(s+1); }
+        else if (d.v === 5){ cls += ' sp-maybe'; badge = '?'; note = ', maybe in spot '+(s+1)+' in this hunch'; }
+        else if (d.v === 6){ cls += ' sp-doubt'; badge = '✕'; note = ', doubtful in spot '+(s+1)+' in this hunch'; }
         else if (d.must){ cls += ' sp-must'; badge = '!'; note = ', must go in spot '+(s+1); }
       }
       k.className = cls;
@@ -1006,7 +1006,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     const v = hunchOf(sk, L, s);
     const next = v === 5 ? 6 : v === 6 ? 0 : 5;
     mut(() => { setHunch(B().sketches[r], L, s, next); B().active = r; });
-    toast(L+' in spot '+(s+1)+': '+(next === 0 ? 'no hunch' : STATES[next].label.toLowerCase()));
+    toast(L+' in spot '+(s+1)+': '+(next === 0 ? 'cleared' : STATES[next].label.toLowerCase()));
   }
 
   function statusChips(row, sk){
@@ -1057,9 +1057,9 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     });
     const sdiv = el('div', 'divider');
     const add = el('button', 'add-sketch', '+'); add.type = 'button';
-    add.setAttribute('aria-label', 'Add scratch'); add.title = 'Add a scratch with its own hunches';
+    add.setAttribute('aria-label', 'Add a hunch'); add.title = 'Add a hunch';
     add.addEventListener('click', addSketch);
-    sdiv.append(el('span', null, 'Scratches'), add);
+    sdiv.append(el('span', null, 'Hunches'), add);
     wrap.appendChild(sdiv);
     const list = el('div', 'sketch-list');
     b.sketches.forEach((sk, r) => {
@@ -1072,7 +1072,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       if (isActive){
         if (b.sketches.length > 1){
           const x = el('button', 'gx', '✕'); x.type = 'button';
-          x.setAttribute('aria-label', 'Remove scratch '+(r+1)); x.title = 'Remove this scratch';
+          x.setAttribute('aria-label', 'Remove hunch '+(r+1)); x.title = 'Remove this hunch';
           x.addEventListener('click', () => mut(() => {
             const bb = B(); bb.sketches.splice(r, 1);
             bb.active = Math.min(r, bb.sketches.length-1);
@@ -1082,7 +1082,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
         }
       } else {
         const a = el('button', 'gx pick', ''); a.type = 'button';
-        a.setAttribute('aria-label', 'Make scratch '+(r+1)+' active'); a.title = 'Make this scratch active';
+        a.setAttribute('aria-label', 'Switch to hunch '+(r+1)); a.title = 'Switch to this hunch';
         a.addEventListener('click', () => { setActive(r); render(); });
         line.appendChild(a);
       }
@@ -1095,7 +1095,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     });
     wrap.appendChild(list);
     // The guess row: type straight through, press Enter to play it.
-    wrap.appendChild(el('div', 'divider', 'Guess'));
+    wrap.appendChild(el('div', 'divider', 'Next guess'));
     const entry = el('div', 'sketch entry');
     const eline = el('div', 'sk-line');
     const etiles = el('div', 'tiles'); etiles.style.setProperty('--n', N());
@@ -1158,7 +1158,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
         const firstEmpty = letters.indexOf('');
         ui.cursor = {row:'e', slot: firstEmpty === -1 ? N()-1 : firstEmpty};
       });
-      toast('Copied scratch '+(c.row+1)+' to the guess row');
+      toast('Copied hunch '+(c.row+1)+' to the next guess');
     }
     revealCursor();
   }
@@ -1178,7 +1178,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       b.active = b.sketches.length - 1;
       ui.cursor = {row:b.active, slot:0};
     });
-    toast('Scratch '+B().sketches.length+' added and active');
+    toast('Hunch '+B().sketches.length+' added');
     revealCursor();
   }
 
@@ -1233,7 +1233,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     $('navL').disabled = c.slot === 0;
     $('navR').disabled = c.slot === N()-1;
     const ek = $('enterKey');
-    ek.setAttribute('aria-label', c.row === 'e' ? 'Play the guess row' : 'Copy this scratch to the guess row');
+    ek.setAttribute('aria-label', c.row === 'e' ? 'Play the next guess' : 'Copy this hunch to the next guess');
   }
 
   const dock = $('dock');
@@ -1253,27 +1253,27 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   // Steps whose target isn't on the board (say, no guesses yet) are skipped.
   const TOUR_KEY = 'word-sketchpad-toured';
   const TOUR = [
-    { title:'Welcome to Scratchle',
-      body:"A scratchpad for 5-, 6- and 7-letter word games. It never suggests words. It keeps track of what you know and what you suspect, so the thinking stays yours.",
+    { title:'Welcome to Hunchle',
+      body:"A notepad for 5-, 6- and 7-letter word games. It never suggests words. It keeps track of what you know and what you suspect, so the thinking stays yours.",
       next:'Start tour' },
     { sel:'.guess', title:'Played guesses',
       body:"Words you've played sit at the top. Tap a tile to match the color the game gave you: gray, yellow, green. Everything else updates from these." },
-    { sel:'.sketch:not(.entry)', title:'Scratches',
-      body:'Scratch rows are for trying ideas before you guess. Try it: tap a tile in this row.',
+    { sel:'.sketch:not(.entry)', title:'Hunches',
+      body:'Each row here is a hunch: a word you think might work. Try it: tap a tile in this row.',
       enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return ui.cursor.row !== 'e'; } },
-    { sel:'.sketch.active', title:'Hunches',
-      body:'Type a letter into the selected tile. Type the same letter again to mark a hunch: ? for maybe here, then ✕ for doubt here, then none. In scratches the cursor stays put.' },
-    { sel:'.add-sketch', title:'More than one idea',
-      body:'Have a second theory? Give it its own scratch. Try it: tap the + next to Scratches.',
+    { sel:'.sketch.active', title:'Maybe or doubtful',
+      body:'Type a letter into the selected tile. Type the same letter again to call it ? maybe, again for \u2715 doubtful, and once more to clear it. In a hunch the cursor stays put.' },
+    { sel:'.add-sketch', title:'More than one hunch',
+      body:'Have another idea? Start a new hunch. Try it: tap the + next to Hunches.',
       enter(){ tourBase = B().sketches.length; }, done(){ return B().sketches.length > tourBase; } },
-    { sel:'.sketch-list', title:'Each scratch keeps its own hunches',
-      body:"Hunches belong to the scratch you mark them in. P can be a 'maybe' for spot 1 in one scratch and a 'doubt' in another, and they never clash. Facts from your guesses apply to every scratch." },
-    { sel:'.sketch.active', title:'The active scratch',
-      body:"The blue border marks the active scratch. The keyboard and the Grid show its hunches. Tapping a tile makes its scratch active, or tap the circle at the end of another scratch to switch without moving your cursor." },
-    { sel:'.sketch.entry', title:'Guess row',
-      body:'Type your next guess here. The cursor moves along as you type, and Enter plays it. Enter on a scratch copies it down here.' },
+    { sel:'.sketch-list', title:'Each hunch works independently',
+      body:"Maybe and doubtful letters belong to the hunch you set them in. P can be maybe for spot 1 in one hunch and doubtful in another, and they never clash. Facts from your guesses apply to every hunch." },
+    { sel:'.sketch.active', title:'The current hunch',
+      body:"The blue border shows the current hunch. The keyboard and the Grid follow it. Tap a tile to switch hunches, or tap the circle at the end of another hunch to switch without moving your cursor." },
+    { sel:'.sketch.entry', title:'Next guess',
+      body:'Type the word you\'ll play here. The cursor moves along as you type, and Enter plays it. Enter on a hunch copies it down here.' },
     { sel:'#tray', title:'Keyboard',
-      body:"Key colors show what you know about each letter. Corner marks show the active scratch for the spot you're on: ? maybe, gray ✕ doubt, red ✕ ruled out, green ! the only spot left." },
+      body:"Key colors show what you know about each letter. For the spot you're on, the corners show the current hunch: ? maybe, gray ✕ doubtful, red ✕ ruled out, green ! the only spot left." },
     { sel:'.ledger', title:'Grid',
       body:'Open the Grid to see every letter in every spot. Labels on the left show counts: 2+ means at least two, ×1 means exactly one.' },
     { sel:'#lenSwitch', title:'Word length',

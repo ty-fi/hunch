@@ -1,9 +1,9 @@
-// Scratchle offline support.
+// Hunchle offline support.
 // The page itself is fetched fresh whenever you're online (so updates show up right away)
 // and falls back to the saved copy offline. Everything else is served from the saved copy
 // and quietly refreshed in the background.
 // Bump CACHE when the list of files below changes.
-const CACHE = 'scratchle-v1';
+const CACHE = 'hunchle-v1';
 const SHELL = [
   './',
   'index.html',

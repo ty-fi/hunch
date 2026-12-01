@@ -1,7 +1,7 @@
 {
-  "name": "Scratchle",
-  "short_name": "Scratchle",
-  "description": "A scratchpad for 5-, 6- and 7-letter word games. Keep track of what you know and what you suspect. It never suggests words.",
+  "name": "Hunchle",
+  "short_name": "Hunchle",
+  "description": "A notepad for 5-, 6- and 7-letter word games. Keep track of what you know and what you suspect. It never suggests words.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
