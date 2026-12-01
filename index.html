@@ -348,7 +348,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   <details class="help" id="help" hidden>
     <summary>How it works</summary>
     <div class="help-body">
-      <p>This is a place to think. It never suggests words.</p>
+      <p>Hunch is a notepad for your thinking. It never suggests words.</p>
       <p><b>Hunches.</b> Each row in the middle is a hunch: a word you think might work. Each hunch works independently, so you can try several ideas side by side. The <b>+</b> next to Hunches starts another. Select a tile and type, or drag letters in. In a hunch the cursor stays on the tile you selected: a new letter replaces it, and the same letter again (or tapping the tile again) calls it <b>maybe</b>, then <b>doubtful</b>, then clears it. The hunch with the blue border is the <b>current</b> one; tap a hunch, or its circle, to switch. Faint letters show spots you've already confirmed.</p>
       <p><b>Next guess.</b> The bottom row works like the game: the cursor moves along as you type, and <b>Enter</b> plays it. While you type there, the keyboard follows the current hunch. Enter on a hunch copies it into the next guess. Tap a played guess's tiles until they match the game's colors: gray, yellow, green. <b>&#x2715;</b> removes a guess or a hunch.</p>
       <p><b>Word check.</b> When a hunch or the next guess is full, it's checked against a word list, and a dashed red <b>Probably not a word</b> chip appears if it isn't there. Your game's list may differ a little.</p>
@@ -1268,22 +1268,23 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   const listJoin = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ')+' and '+a[a.length-1];
   const TOUR = [
     { title:'Welcome to Hunch',
-      body:"Hunch is a notepad for word games like Wordle. It won't suggest words. It just helps you keep track of what you know and what you suspect. Let's play a quick pretend round. Your own board will be right where you left it when we're done.",
+      body:"Hunch is a notepad for word games like Wordle. It helps you keep track of what you know and makes it easier to think through your hunches. Let's play a quick example round.",
       next:"Let's go" },
     { sel:'.sketch.entry', title:'Enter a guess',
-      body:"Start in the bottom row. Type CRANE and press Enter, as if you'd just played it.",
+      body:"Hunch works by tracking your guesses and their results. Type CRANE in the &quot;Next Guess&quot; row and press Enter, as if you'd just played it.",
       enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return B().guesses.length > 0; } },
-    { sel:'.guess', title:'Add the colors',
+    { sel:'.guess', title:'Add your results',
       body(){
         const g = g0();
-        if (g && g.word === 'CRANE') return "Now tell Hunch what the game said. Let's say A came back green and N came back yellow. Tap A twice and N once. Everything else stays gray.";
-        return "Now tell Hunch what the game said. Tap one tile twice to make it green and another once to make it yellow. Everything else stays gray.";
+        if (g && g.word === 'CRANE') return "Fill in the results from your guess. In this example, let's assume that A showed as green and C showed as yellow. Tap A twice and N once.";
+        return "Fill in the results from your guess. Tap one tile twice to make it green and another once to make it yellow.";
       },
       enter(){ const g = g0(); if (g && g.marks.every(m => m === -1)) g.marks = g.marks.map(() => 0); },
       done(){ const g = g0(); return !!g && g.marks.includes(2) && g.marks.includes(1); } },
-    { sel:'#tray', title:'The keyboard keeps score',
+    
+    { sel:'#tray', title:'The keyboard tracks results',
       body(){
-        const g = g0(); if (!g) return 'The keyboard colors each letter by what your guesses told you.';
+        const g = g0(); if (!g) return 'Just like in wordle, the keyboard colors each letter based on the results of your guesses.';
         const F = facts(), letters = [...new Set(g.word)];
         const green = letters.filter(L => F.placed[L] > 0), amber = letters.filter(L => !F.placed[L] && F.min[L] > 0), out = letters.filter(L => F.out(L));
         const parts = [];
@@ -1291,42 +1292,42 @@ body.dragging,body.dragging *{cursor:grabbing !important}
         if (amber.length) parts.push(listJoin(amber)+' '+(amber.length > 1 ? 'are' : 'is')+' amber');
         if (out.length) parts.push(listJoin(out)+' '+(out.length > 1 ? 'are' : 'is')+' out');
         const said = parts.length > 2 ? parts.slice(0, -1).join(', ')+', and '+parts[parts.length-1] : parts.join(' and ');
-        return 'Check the keyboard: '+said+'. It catches up every time you add a guess.';
+      return 'Just like in wordle: '+said+'.';
       } },
     { sel:'#tray', title:'It knows where you are',
       enter(){ const g = g0(), j = g ? g.marks.indexOf(1) : -1; ui.cursor = {row:'e', slot: j >= 0 ? j : 0}; },
       body(){
         const g = g0(), j = g ? g.marks.indexOf(1) : -1;
-        if (j < 0) return "The keyboard also pays attention to the spot your cursor is on. A red ✕ means that letter can't go there.";
+        if (j < 0) return "The Hunch keyboard also shows information about the spot your cursor is on. Letters with a red ✕ on them have been ruled out of that spot.";
         const L = g.word[j];
-        return "Your cursor just moved to spot "+(j+1)+", where "+L+" was yellow. That's why "+L+" has a red ✕: it's in the word, just not there. Move to another spot and the ✕ goes away.";
+        return "The Hunch keyboard also shows information about the spot your cursor is on. Your cursor just moved to spot "+(j+1)+", where "+L+" was yellow. "+L+" shows a red ✕ on the keyboard because it's been ruled out of that spot.";
       } },
     { sel:'.sketch-list .sketch', title:'Try a hunch',
-      body:'Before your next guess, try out an idea. Each row in the middle is a hunch. Tap a tile in this one.',
+      body:'Hunches help you think through your ideas. Each row in the middle represents a hunch. Select a tile in this one.',
       enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return ui.cursor.row !== 'e'; } },
-    { sel:'.sketch.active', title:'Maybe or doubtful',
-      body:"Type a letter, then type it again. Now it's a maybe (?). Type it once more for doubtful (✕), and again to clear it. The cursor stays put here, so you can keep trying.",
+    { sel:'.sketch.active', title:'Marking letters maybe or doubtful',
+      body:"Type a letter, then tap it or type it again to mark it (the cursor stays put for huches). You can mark letters as maybe (?) or doubtful (✕) independently for each spot. Keep tapping to clear your notes.",
       enter(){ tourBase = hunchCount(); }, done(){ return hunchCount() > tourBase; } },
-    { sel:'#tray', title:'Your hunch shows up here too',
+    { sel:'#tray', title:'Your hunches shows up on the keyboard',
       body(){
         const sk = activeSk(), s = ui.cursor.slot, L = LETTERS.find(x => hunchOf(sk, x, s));
-        if (!L) return "The keyboard shows what your current hunch thinks about the spot you're on.";
+        if (!L) return "The keyboard all of the letters you've marked for the spot you're on.";
         const maybe = hunchOf(sk, L, s) === 5;
-        return 'See the '+(maybe ? '?' : '✕')+' on '+L+"? The keyboard shows what your current hunch thinks about the spot you're on, so your ideas stay in front of you while you type your real guess.";
+        return 'Because you marked the '+L+' as '+(maybe ? '?' : '✕')+", the keyboard updated as well. The keyboard shows all of the letters you've marked for the spot you're on.";
       } },
-    { sel:'.add-sketch', title:'Got another idea?',
+    { sel:'.add-sketch', title:'Got a new idea?',
       body:'Tap the + next to Hunches to start a second one.',
       enter(){ tourBase = B().sketches.length; }, done(){ return B().sketches.length > tourBase; } },
-    { sel:'.sketch-list', title:'Each hunch is separate',
-      body:"The new hunch starts fresh. What you set a moment ago belongs to the first hunch, so it's gone from the keyboard. What your guesses told you still counts everywhere." },
+    { sel:'.sketch-list', title:'Hunches work independently',
+      body:"Hunches show the results from your guesses, but they start with no letters marked. The keyboard shows a clean slate."},
     { sel:'.sketch.active', title:'Switching hunches',
-      body:"The blue border shows which hunch you're in, and the keyboard and letter grid follow along. To switch, tap any tile in another hunch, or the circle at the end of its row." },
+      body:"The blue border shows which hunch you're on; the keyboard follows along. To switch, tap any tile in another hunch." },
     { sel:'.ledger', title:'Letter grid',
-      body:'Open the letter grid to see every letter in every spot at once. The small numbers on the left are about repeats: 2+ means at least two, ×1 means exactly one.' },
+      body:"Open the letter grid to see every letter in every spot at once. The grid shows any info you have about multiple occurrences: 2+ means at least two, ×1 means exactly one.\n\nSpaces with a &quot;!&quot; haven't been confirmed by a guess but could logically only go in one place." },
     { sel:'#lenSwitch', title:'Word length',
       body:'Playing a 6- or 7-letter puzzle? Slide this switch. Each length keeps its own board.' },
     { sel:'#menuBtn', title:"That's it",
-      body:'Help, this tour and Clear board live in this menu. Tap Done and your own board comes back.', next:'Done' }
+      body:'Detailed info, this tour and a board-clear button live in this menu. Tap Done and your own board comes back.', next:'Done' }
   ];
   let tourIdx = -1, tourBusy = false, tourBase = 0;
   const tourEl = $('tour'), tourCard = $('tourCard'), tourSpot = $('tourSpot');
