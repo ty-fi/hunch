@@ -1274,26 +1274,26 @@ body.dragging,body.dragging *{cursor:grabbing !important}
         const said = parts.length > 2 ? parts.slice(0, -1).join(', ')+', and '+parts[parts.length-1] : parts.join(' and ');
       return 'Just like in wordle: '+said+'.';
       } },
-    { sel:'#tray', title:'This keyboard tracks spot-specific info',
+    { sel:'#tray', title:'This keyboard tracks space-specific info',
       enter(){ const g = g0(), j = g ? g.marks.indexOf(1) : -1; ui.cursor = {row:'e', slot: j >= 0 ? j : 0}; },
       body(){
         const g = g0(), j = g ? g.marks.indexOf(1) : -1;
-        if (j < 0) return "The Hunch keyboard also shows information about the spot your cursor is on. Letters with a red ✕ on them have been ruled out of that spot.";
+        if (j < 0) return "The Hunch keyboard also shows information about the space your cursor is on. Letters with a red ✕ on them have been ruled out of that space.";
         const L = g.word[j];
-        return "The Hunch keyboard also shows information about the spot your cursor is on. Your cursor just moved to spot "+(j+1)+", where "+L+" was yellow. "+L+" shows a red ✕ on the keyboard because it's been ruled out of that spot.";
+        return "The Hunch keyboard also shows information about the space your cursor is on. Your cursor is now in space "+(j+1)+", where "+L+" was yellow. "+L+" shows a red ✕ on the keyboard because it's been ruled out of that space.";
       } },
     { sel:'.sketch-list .sketch', title:'Try a hunch',
-      body:'Hunches help you think through your ideas. Each row in the middle represents a hunch. Select a tile in this one.',
+      body:'Hunches help you think through your ideas. Each row in the middle represents a hunch. You can use it as a scratch pad for thinking of words, or to think through where individual letters go. Select a space in this hunch.',
       enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return ui.cursor.row !== 'e'; } },
     { sel:'.sketch.active', title:'Marking letters maybe or doubtful',
-      body:"Type a letter, then tap it or type it again to mark it (the cursor stays put on hunch rows). You can mark letters as maybe (?) or doubtful (✕) independently for each spot. Keep tapping to clear your notes.",
+      body:"Type a letter to add it. Tap it or type it again to mark it as maybe (?) or doubtful (✕). Marks on letters are specific to individual spaces. The cursor stays put on hunch rows.",
       enter(){ tourBase = hunchCount(); }, done(){ return hunchCount() > tourBase; } },
     { sel:'#tray', title:'Your hunches shows up on the keyboard',
       body(){
         const sk = activeSk(), s = ui.cursor.slot, L = LETTERS.find(x => hunchOf(sk, x, s));
-        if (!L) return "The keyboard tracks all of the letters you've marked for the spot you're on.";
+        if (!L) return "The keyboard tracks all of the letters you've marked for the space you're on.";
         const maybe = hunchOf(sk, L, s) === 5;
-        return 'Because you marked the '+L+' as '+(maybe ? '\"maybe\"' : '\"doubtful\"')+", the keyboard shows a symbol on that letter. The keyboard tracks all of the letters you've marked for the spot you're on.";
+        return 'Because you marked the '+L+' as '+(maybe ? '\"maybe\"' : '\"doubtful\"')+", the keyboard shows a symbol on that letter. The keyboard tracks all of the letters you've marked for the space you're on.";
       } },
     { sel:'.add-sketch', title:'Got a new idea?',
       body:'Tap the + to start a new hunch.',
@@ -1303,7 +1303,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     { sel:'.sketch.active', title:'Switching hunches',
       body:"The blue border shows which hunch you're on; the keyboard shows marked letters for that hunch. Tap a tile on another hunch to switch to it." },
     { sel:'.ledger', title:'Letter grid',
-      body:"Open the letter grid to see every letter in every spot at once. The grid shows any info you have about multiple occurrences: 2+ means at least two, ×1 means exactly one.\n\nSpaces with a \"!\" haven't been guessed yet but have been logically narrowed down to one space." },
+      body:"Open the letter grid to see every letter in every space at once. The grid shows any info you have about multiple occurrences: 2+ means at least two, ×1 means exactly one.\n\nSpaces with a \"!\" haven't been guessed yet but have been logically narrowed down to one space." },
     { sel:'#lenSwitch', title:'Word length',
       body:'Playing a 6- or 7-letter puzzle? Slide this switch. Each length keeps its own board.' },
     { sel:'#menuBtn', title:"That's it",
