@@ -1252,7 +1252,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       body:"Hunch is a notepad for word games like Wordle. Let's play an example round.",
       next:"Let's go" },
     { sel:'.sketch.entry', title:'Enter a guess',
-      body:"Hunch works by tracking your guesses and their results. Type CRANE in the &quot;Next Guess&quot; row and press Enter, as if you'd just played it.",
+      body:"Hunch works by tracking your guesses and their results. Type CRANE in the \"Next Guess\" row and press Enter, as if you'd just played it.",
       enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return B().guesses.length > 0; } },
     { sel:'.guess', title:'Add your results',
       body(){
@@ -1303,7 +1303,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     { sel:'.sketch.active', title:'Switching hunches',
       body:"The blue border shows which hunch you're on; the keyboard follows along. To switch, tap any tile in another hunch." },
     { sel:'.ledger', title:'Letter grid',
-      body:"Open the letter grid to see every letter in every spot at once. The grid shows any info you have about multiple occurrences: 2+ means at least two, ×1 means exactly one.\n\nSpaces with a &quot;!&quot; haven't been confirmed by a guess but could logically only go in one place." },
+      body:"Open the letter grid to see every letter in every spot at once. The grid shows any info you have about multiple occurrences: 2+ means at least two, ×1 means exactly one.\n\nSpaces with a \"!\" haven't been confirmed by a guess but could logically only go in one place." },
     { sel:'#lenSwitch', title:'Word length',
       body:'Playing a 6- or 7-letter puzzle? Slide this switch. Each length keeps its own board.' },
     { sel:'#menuBtn', title:"That's it",
