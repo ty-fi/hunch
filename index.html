@@ -1,0 +1,1392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scratchle</title>
+<meta name="description" content="A scratchpad for 5-, 6- and 7-letter word games. Keep track of what you know and what you suspect. It never suggests words.">
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12171d" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scratchle">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Caveat:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Base reset (the hosted page used to get this from its wrapper) */
+:root{color-scheme:light;padding-top:env(safe-area-inset-top, 0px);padding-bottom:env(safe-area-inset-bottom, 0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+
+/* Layout: a two-pane workbench. One board (played guesses above, sketch rows below) and the keyboard on the left; the 26 × N letter ledger on the right (sticky on desktop, stacked on phones). Known facts are solid ink; hunches are dashed pencil. */
+:root{
+  --bg:#eef1f4; --panel:#fbfcfd; --tile:#ffffff; --ink:#1b2430; --muted:#5d6b7a;
+  --line:#cfd7e0; --grid:#e1e6ec; --hl:#e3ebf8;
+  --here:#2f8f6b; --here-ink:#ffffff;
+  --inword:#d29b2a; --inword-ink:#24190a; --inword-soft:#f3e3bd;
+  --out:#7f8a96; --out-bg:#dde2e8;
+  --rule:#b84a3c; --accent:#2e5aac; --pencil:#4a5a70;
+  --key:#ffffff; --key-line:#b9c3ce; --key-fn:#d6dfeb; --key-dead:#4a535e; --key-dead-ink:#aab3bd; --key-doubt:#e9edf1; --doubt-line:#36424f;
+  --sw-track:#dde3ea; --knob-hi:#ffffff; --knob-lo:#e2e7ed; --knob-ridge:rgba(27,36,48,.10); --knob-shine:rgba(255,255,255,.9);
+  --f-display:"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --f-body:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-tile:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-pencil:"Caveat", "Segoe Print", "Bradley Hand", cursive;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12171d; --panel:#181f27; --tile:#1f2731; --ink:#e4e9ef; --muted:#94a1af;
+    --line:#2d3742; --grid:#26303a; --hl:#1f2c40;
+    --here:#3aa57d; --here-ink:#08140f;
+    --inword:#d9a53a; --inword-ink:#1c1406; --inword-soft:#3b3120;
+    --out:#6c7783; --out-bg:#262e37;
+    --rule:#e2705f; --accent:#7ea5f2; --pencil:#a9b6c6;
+    --key:#3a4654; --key-line:#4b5868; --key-fn:#2a3a50; --key-dead:#0c1015; --key-dead-ink:#4a5562; --key-doubt:#283039; --doubt-line:#8693a3;
+    --sw-track:#0d1116; --knob-hi:#4d5968; --knob-lo:#384350; --knob-ridge:rgba(0,0,0,.25); --knob-shine:rgba(255,255,255,.12);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12171d; --panel:#181f27; --tile:#1f2731; --ink:#e4e9ef; --muted:#94a1af;
+  --line:#2d3742; --grid:#26303a; --hl:#1f2c40;
+  --here:#3aa57d; --here-ink:#08140f;
+  --inword:#d9a53a; --inword-ink:#1c1406; --inword-soft:#3b3120;
+  --out:#6c7783; --out-bg:#262e37;
+  --rule:#e2705f; --accent:#7ea5f2; --pencil:#a9b6c6;
+  --key:#3a4654; --key-line:#4b5868; --key-fn:#2a3a50; --key-dead:#0c1015; --key-dead-ink:#4a5562; --key-doubt:#283039; --doubt-line:#8693a3;
+  --sw-track:#0d1116; --knob-hi:#4d5968; --knob-lo:#384350; --knob-ridge:rgba(0,0,0,.25); --knob-shine:rgba(255,255,255,.12);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:14px; line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:20px 48px;
+}
+button{font:inherit;color:inherit}
+button:focus-visible,.tile:focus-visible,.cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:16px}
+
+/* Header */
+.top{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px}
+.lenbadge{font:600 12px var(--f-tile);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:4px;letter-spacing:0;white-space:nowrap}
+/* ⋯ menu: word length, help, clear */
+.menu-wrap{position:relative;flex:none}
+.menu-btn{width:42px;height:38px;padding:0;font-size:22px;line-height:1}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:45;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:6px;min-width:230px;display:grid;gap:2px}
+.menu-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 10px;border-radius:6px;white-space:nowrap}
+.menu-link{border:none;background:none;text-align:left;cursor:pointer;width:100%;font:500 14px var(--f-body)}
+.menu-link:hover{background:var(--bg)}
+.menu-link.danger-armed{color:var(--rule)}
+.top h1{font-family:var(--f-display);font-weight:700;font-size:clamp(21px,5.6vw,34px);letter-spacing:-.02em;margin:0;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.title-row{display:flex;align-items:center;gap:14px;min-width:0}
+/* Word-length switch: a recessed track with a ridged knob that slides between 5, 6 and 7 */
+.lenswitch{--pos:0;position:relative;display:grid;grid-template-columns:repeat(3,1fr);flex:none;width:96px;height:30px;border-radius:15px;background:var(--sw-track);box-shadow:inset 0 2px 4px rgba(0,0,0,.22), inset 0 0 0 1px var(--line);touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+.lenswitch:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.ls-opt{border:none;background:none;padding:0;font:600 12px var(--f-tile);color:var(--muted);cursor:pointer}
+.ls-opt:focus-visible{outline:none}
+.ls-knob{position:absolute;top:2px;left:2px;width:calc((100% - 4px) / 3);height:26px;border-radius:13px;z-index:1;pointer-events:none;display:grid;place-items:center;font:700 13px var(--f-tile);color:var(--ink);
+  background:repeating-linear-gradient(90deg, transparent 0 3px, var(--knob-ridge) 3px 4px) 4px 50% / calc(100% - 8px) 55% no-repeat, linear-gradient(var(--knob-hi), var(--knob-lo));
+  box-shadow:0 1px 3px rgba(0,0,0,.35), inset 0 1px 0 var(--knob-shine);
+  transform:translateX(calc(var(--pos) * 100%));transition:transform .2s cubic-bezier(.3,1.35,.5,1)}
+.lenswitch.dragging .ls-knob{transition:none}
+@media (prefers-reduced-motion: reduce){ .ls-knob{transition:none} }
+.top-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.btn.danger-armed{border-color:var(--rule);color:var(--rule)}
+.btn.sm{padding:4px 9px;font-size:12px;border-radius:6px}
+kbd{font-family:var(--f-tile);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted)}
+
+.lenpick{display:inline-flex;align-items:center;gap:8px}
+.lenpick .lbl{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:none;background:none;padding:6px 12px;cursor:pointer;font:600 14px var(--f-tile);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:none}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}
+
+.note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border:1px dashed var(--pencil);border-radius:10px;padding:9px 14px;color:var(--muted)}
+.note strong{color:var(--ink);font-weight:600}
+
+/* Bench */
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,400px);gap:16px;align-items:start}
+.col{display:grid;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.panel h2{font-family:var(--f-display);font-weight:700;font-size:18px;margin:0;letter-spacing:-.01em}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 14px;max-width:62ch}
+.ledger{position:sticky;top:calc(env(safe-area-inset-top, 0px) + 12px);max-height:calc(100vh - 24px);overflow:auto}
+
+/* Board tiles (guesses + sketches) */
+.sketches{display:grid;gap:12px;container-type:inline-size}
+.sketch{display:grid;gap:8px;padding:10px;border-radius:10px;border:1px solid transparent}
+.sketch.active{border-color:var(--line);background:var(--bg)}
+.tiles{display:flex;gap:6px}
+.tile{
+  --sz:clamp(32px, calc((100vw - 120px) / var(--n,5) - 6px), 56px);
+  --sz:clamp(32px, calc((100cqi - 62px - (var(--n,5) - 1) * 6px) / var(--n,5)), 56px);
+  width:var(--sz);height:var(--sz);border-radius:8px;border:2px solid var(--line);background:var(--tile);
+  font:600 calc(var(--sz)*.46) var(--f-tile);display:grid;place-items:center;cursor:grab;position:relative;
+  touch-action:none;user-select:none;-webkit-user-select:none;padding:0;text-transform:uppercase;flex:none;
+}
+.tile.empty{cursor:pointer;border-style:dashed}
+.tile .ghost-l{color:var(--here);opacity:.38}
+.tile.cur{box-shadow:0 0 0 3px var(--accent)}
+.tile.s1{background:var(--here);border-color:var(--here);color:var(--here-ink)}
+.tile.s2{background:var(--inword);border-color:var(--inword);color:var(--inword-ink)}
+.tile.s3{background:var(--out-bg);border-color:var(--rule);color:var(--out);text-decoration:line-through;text-decoration-thickness:2px}
+.tile.s4{background:var(--tile);border-color:var(--rule)}
+.tile.s5{border-style:dashed;border-color:var(--here)}
+.tile.s6{border-style:dashed;border-color:var(--pencil)}
+.tile.clash{border-color:var(--rule)}
+.tile .badge{position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 15px/1 var(--f-pencil);background:var(--panel);border:1px solid currentColor}
+.tile.s4 .badge,.tile.s3 .badge,.tile.clash .badge{color:var(--rule)}
+.tile.s5 .badge{color:var(--here)}
+.tile.s6 .badge{color:var(--pencil)}
+.drop-hover{box-shadow:0 0 0 3px var(--accent) !important}
+
+.sketch{scroll-margin-top:16px;scroll-margin-bottom:calc(var(--dock-h, 0px) + 16px)}
+.sk-side{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
+.sk-line{display:flex;align-items:center;gap:8px}
+.gx.pick::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);display:block;margin:auto}
+.sketch.active{border-color:var(--accent)}
+.sketch.entry{border-color:transparent;background:none}
+.status{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:12px}
+.chip{border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--muted)}
+.chip.bad{border-color:var(--rule);color:var(--rule)}
+.chip.hunch{border-style:dashed;border-color:var(--pencil);color:var(--pencil)}
+.chip.ok{border-color:var(--here);color:var(--here)}
+.chip.warn{border-color:var(--rule);color:var(--rule);border-style:dashed}
+.sketch-list{display:grid;gap:12px}
+.add-sketch{width:28px;height:28px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 18px/1 var(--f-body);display:grid;place-items:center;padding:0;cursor:pointer;letter-spacing:0;text-transform:none}
+.add-sketch:hover{border-color:var(--muted)}
+
+/* Letter tray */
+.tray{display:grid;gap:6px;justify-items:center}
+.tray-row{display:flex;gap:5px;justify-content:center;flex-wrap:nowrap;max-width:100%}
+.tray{--kw:clamp(26px, calc((100vw - 77px) / 10), 40px)}
+.key{
+  width:var(--kw);height:44px;border-radius:7px;border:1px solid var(--key-line);background:var(--key);flex:none;
+  font:600 15px var(--f-tile);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:0;
+  -webkit-tap-highlight-color:transparent;
+}
+.key:active{transform:translateY(1px)}
+.key.wide{width:calc(var(--kw) * 1.5 + 2px);font:600 12px var(--f-body);background:var(--key-fn);border-color:var(--key-fn);cursor:pointer}
+/* The middle keyboard row is shorter, so the cursor arrows tuck into its two ends */
+.tray-row{align-items:center}
+.tray-row.r2 .key:not(.nav){width:calc(var(--kw) * .9)}
+.tray .key.nav{width:calc(var(--kw) * .95 - 3px);height:32px;background:var(--key-fn);border-color:var(--key-fn);font:600 15px/1 var(--f-body);cursor:pointer}
+.tray .key.nav:disabled{opacity:.35;cursor:default}
+.tile{scroll-margin-top:16px;scroll-margin-bottom:calc(var(--dock-h, 0px) + 16px)}
+.key.k-here{background:var(--here);border-color:var(--here);color:var(--here-ink)}
+.key.k-in{background:var(--inword);border-color:var(--inword);color:var(--inword-ink)}
+.key.k-out{background:var(--key-dead);color:var(--key-dead-ink);border-color:var(--key-dead);text-decoration:line-through;text-decoration-thickness:2px}
+.key.k-hunch{border:1.5px dashed var(--here)}
+.key{position:relative}
+/* Spot marks sit in a small chip on the key's corner so they read on any key color, green and amber included */
+.key[data-badge]:not([data-badge=""])::after{content:attr(data-badge);position:absolute;top:-6px;right:-5px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1.5px solid currentColor;font:700 13px/1 var(--f-pencil);z-index:1}
+.key.sp-maybe.k-here,.key.sp-maybe.k-in{outline:2px dashed var(--here);outline-offset:0}
+.key.sp-doubt.k-here,.key.sp-doubt.k-in{outline:2px dashed var(--doubt-line);outline-offset:0}
+.key.sp-maybe{border:2px dashed var(--here)}
+.key.sp-maybe::after{color:var(--here)}
+/* Doubted letters recede a little: softer fill and lighter letter on plain keys, faded on green and amber keys */
+.key.sp-doubt{border:2px dashed var(--doubt-line);background:var(--key-doubt);color:var(--muted)}
+.key.sp-doubt.k-here,.key.sp-doubt.k-in{color:inherit;opacity:.62}
+.key.sp-doubt.k-here{background:var(--here)}
+.key.sp-doubt.k-in{background:var(--inword)}
+.key.sp-doubt::after{color:var(--pencil)}
+.key.sp-not::after{color:var(--rule)}
+/* Ruled out for this spot: grayed well back, with the red ✕ chip kept at full strength */
+.key.sp-not{background:var(--key-doubt);border-color:var(--key-doubt);color:color-mix(in srgb, var(--muted) 55%, transparent)}
+.key.sp-not.k-here{background:color-mix(in srgb, var(--here) 28%, var(--key-doubt));border-color:transparent;color:color-mix(in srgb, var(--muted) 70%, transparent)}
+.key.sp-not.k-in{background:color-mix(in srgb, var(--inword) 28%, var(--key-doubt));border-color:transparent;color:color-mix(in srgb, var(--muted) 70%, transparent)}
+.key.sp-must{border:2px solid var(--here)}
+.key.sp-must::after{color:var(--here)}
+.key.sp-must.k-here,.key.sp-must.k-in{outline:2px solid var(--here);outline-offset:0}
+.tile.must{border-color:var(--here);border-style:solid}
+.tile.must .badge{color:var(--here)}
+.tile.must .ghost-l{color:var(--here);opacity:.5}
+
+/* Played guesses on the board */
+.guess{display:flex;align-items:center;gap:8px;padding:2px 11px}
+.guess .tile{cursor:pointer;touch-action:manipulation}
+.tile.g-1{border-color:var(--muted)}
+.tile.g0{background:var(--out-bg);border-color:var(--out-bg);color:var(--out)}
+.tile.g1{background:var(--inword);border-color:var(--inword);color:var(--inword-ink)}
+.tile.g2{background:var(--here);border-color:var(--here);color:var(--here-ink)}
+.gx{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;flex:none;font-size:13px}
+.gx:hover{border-color:var(--muted);color:var(--ink)}
+.divider{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 11px 0}
+.divider::after{content:"";flex:1;border-top:1px dashed var(--line)}
+
+/* Help pane */
+.help{border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.help summary{cursor:pointer;padding:9px 14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+.help summary::-webkit-details-marker{display:none}
+.help summary::before{content:"+";font:600 16px/1 var(--f-tile);color:var(--muted);width:12px}
+.help[open] summary::before{content:"\2212"}
+.help-body{padding:0 14px 14px;display:grid;gap:10px;color:var(--muted);font-size:13px;max-width:72ch}
+.help-body p{margin:0}
+.help-body b{color:var(--ink);font-weight:600}
+.help-body a{color:var(--accent);text-underline-offset:2px}
+
+/* Brushes */
+.brushes{display:grid;gap:8px;margin-bottom:12px}
+.bgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bgroup .glabel{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);width:100%}
+.brush{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--tile);border-radius:8px;padding:4px 9px 4px 5px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:12.5px}
+.brush.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.brush kbd{margin-left:2px}
+
+/* Grid pane: collapsed by default */
+.gridpane summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.gridpane summary::-webkit-details-marker{display:none}
+.gridpane summary::before{content:"+";font:600 18px/1 var(--f-tile);color:var(--muted);width:14px}
+.gridpane[open] summary::before{content:"\2212"}
+.gridpane[open] summary{margin-bottom:12px}
+.gsub{font-size:12px;color:var(--muted);margin-left:auto}
+
+/* Swatches + ledger cells share the state language */
+.sw,.cell{display:grid;place-items:center;border:1px solid var(--grid);background:var(--tile);color:var(--ink);font:600 13px var(--f-tile);border-radius:4px;padding:0}
+.sw{width:22px;height:22px}
+.s1{background:var(--here);border-color:var(--here);color:var(--here-ink)}
+.s2{background:var(--inword);border-color:var(--inword);color:var(--inword-ink)}
+.s3{background:var(--out-bg);border-color:var(--out-bg);color:var(--out);text-decoration:line-through}
+.s4{background:var(--inword-soft);border-color:var(--inword-soft);color:var(--rule);font-size:14px}
+.s5{border:1.5px dashed var(--here);color:var(--here);font:700 20px/1 var(--f-pencil)}
+.s6{border:1.5px dashed var(--pencil);color:var(--pencil);font:700 18px/1 var(--f-pencil)}
+
+.matrix{display:grid;gap:3px;user-select:none;-webkit-user-select:none}
+.mrow{display:grid;grid-template-columns:40px repeat(var(--n,5),minmax(0,1fr));gap:3px;border-radius:6px;padding:1px}
+.mrow.out .cell{opacity:.45}
+.mrow.hl{background:var(--hl)}
+.mhead{position:sticky;top:-16px;background:var(--panel);z-index:2;padding-block:4px}
+.colhead{text-align:center;font:500 11px var(--f-tile);color:var(--muted);border-radius:4px;padding:2px 0;white-space:nowrap;overflow:hidden}
+.colhead.on{background:var(--accent);color:var(--panel)}
+.lab{font:600 13px var(--f-tile);border:none;background:none;cursor:pointer;border-radius:4px;padding:0;height:28px;color:var(--ink)}
+.lab.k-here{color:var(--here)}
+.lab.k-in{color:var(--inword)}
+.lab.k-out{color:var(--out);text-decoration:line-through}
+.lab small{font:600 10px var(--f-body);margin-left:2px;vertical-align:super}
+.cell.must{border:2px solid var(--here);color:var(--here);font:700 15px var(--f-tile)}
+.cell{height:28px;cursor:pointer;touch-action:manipulation}
+.cell.s0:hover{border-color:var(--muted)}
+.cell.implied{background:var(--tile);border-color:var(--grid);color:var(--rule);opacity:.7}
+
+/* Drag ghost + toast */
+.drag-ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;transform:translate(-50%,-60%)}
+.drag-ghost.gl{width:48px;height:48px;border-radius:8px;background:var(--tile);border:2px solid var(--accent);display:grid;place-items:center;font:600 22px var(--f-tile);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.drag-ghost.gs{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:4px 9px 4px 5px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+body.dragging,body.dragging *{cursor:grabbing !important}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom, 0px) + 18px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+.toast.show{opacity:1}
+
+@media (max-width:880px){
+  .bench{grid-template-columns:minmax(0,1fr)}
+  .ledger{position:static;max-height:none;overflow:visible}
+  .mhead{top:0}
+  /* Phone: the letter keyboard docks to the bottom of the screen */
+  .letters{display:contents}
+  .letters > .panel-head,.letters > .hint{display:none}
+  .dock{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);
+    border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08);
+    padding-top:8px;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px));
+    padding-left:max(8px, env(safe-area-inset-left, 0px));
+    padding-right:max(8px, env(safe-area-inset-right, 0px));
+  }
+  .dock .tray{--kw:clamp(26px, calc((100vw - 61px) / 10), 44px)}
+  .dock .key{height:48px}
+  body{padding-bottom:calc(var(--dock-h, 200px) + 24px)}
+  .toast{bottom:calc(var(--dock-h, 200px) + 12px)}
+}
+/* Guided tour: a spotlight cut out of a dimmed page, plus a card */
+.tour{position:fixed;inset:0;z-index:70;pointer-events:none}
+.tour-spot{position:fixed;border-radius:12px;box-shadow:0 0 0 200vmax rgba(8,12,20,.55);outline:2px solid var(--accent);transition:left .25s, top .25s, width .25s, height .25s}
+.tour-spot.none{outline:none}
+.tour-card{position:fixed;pointer-events:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:14px 16px;display:grid;gap:8px}
+.tour-step{font:500 11px var(--f-tile);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.tour-card h3{margin:0;font:700 17px var(--f-display);text-wrap:balance}
+.tour-card p{margin:0;font-size:14px;line-height:1.5}
+.tour-actions{display:flex;align-items:center;gap:8px;margin-top:4px}
+.tour-actions .grow{flex:1}
+@media (prefers-reduced-motion: reduce){ .toast{transition:none} .tour-spot{transition:none} }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="title-row">
+      <h1>Scratchle</h1>
+      <div class="lenswitch" id="lenSwitch" role="radiogroup" aria-label="Word length">
+        <span class="ls-knob" id="lsKnob" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="menu-wrap">
+      <button class="btn menu-btn" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="Menu">⋯</button>
+      <div class="menu" id="menu" hidden>
+        <button class="menu-item menu-link" id="helpBtn" type="button">How it works</button>
+        <button class="menu-item menu-link" id="tourBtn" type="button">Take the tour</button>
+        <button class="menu-item menu-link" id="installBtn" type="button" hidden>Install app</button>
+        <button class="menu-item menu-link" id="clearBtn" type="button">Clear board</button>
+      </div>
+    </div>
+  </header>
+
+  <details class="help" id="help" hidden>
+    <summary>How it works</summary>
+    <div class="help-body">
+      <p>This is a place to think. It never suggests words.</p>
+      <p><b>Scratches.</b> Each scratch row keeps its own hunches, so you can try several theories side by side; the <b>+</b> next to Scratches starts another. Select a tile and type, or drag letters in. In a scratch the cursor stays on the tile you selected: a new letter replaces it, and the same letter again (or tapping the tile again) cycles <b>maybe here</b>, <b>doubt here</b>, no hunch. The scratch with the blue border is <b>active</b>; tap a scratch, or its circle, to make it active. Faint letters mark spots you've already confirmed.</p>
+      <p><b>Guess row.</b> The bottom row works like the game: the cursor moves along as you type, and <b>Enter</b> plays it. The keyboard shows the active scratch's hunches while you type there. Enter on a scratch copies it into the guess row. Tap a played guess's tiles until they match the game's colors: gray, yellow, green. <b>&#x2715;</b> removes a guess or a scratch.</p>
+      <p><b>Word check.</b> When a scratch or the guess row is full, it's checked against a word list, and a dashed red <b>Probably not a word</b> chip appears if it isn't there. Your game's list may differ a little.</p>
+      <p><b>About the word list.</b> The check uses <b>ENABLE</b> (Enhanced North American Benchmark Lexicon), a public-domain list of about 173,000 English words that many word games are built on. Only its 5-, 6- and 7-letter words are used here, about 47,000 in all. This copy comes from <a href="https://github.com/dolph/dictionary" target="_blank" rel="noopener">github.com/dolph/dictionary</a> (enable1.txt).</p>
+      <p><b>Keyboard.</b> Key colors show what you know about each letter. For the spot the cursor is on, keys also show the active scratch's <b>?</b> maybe and gray <b>&#x2715;</b> doubt, and red <b>&#x2715;</b> for ruled out. The arrows move between spots.</p>
+      <p><b>Grid.</b> Open it to see every letter in every spot. Each cell is about one spot: green <b>here</b>, <b>&#x2715;</b> ruled out, or the active scratch's hunches. Facts from your guesses fill in on their own; pick a mark and tap or drag to add your own. Here and Not here apply everywhere; Maybe and Doubt go to the active scratch.</p>
+      <p><b>Letter labels</b> down the left side describe the whole word. Amber means the letter is in the word somewhere; struck through means it isn't. <b>2+</b> means at least two copies, and <b>&times;1</b> means exactly one (the game showed a gray copy alongside). Once every copy of a letter is placed, its other spots are ruled out. A green <b>!</b> marks the only spot left where a letter can go.</p>
+    </div>
+  </details>
+
+  <div class="note" id="iosHint" hidden>
+    <span>Add Scratchle to your Home Screen: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</span>
+    <button class="btn sm" id="iosHintClose" type="button">Got it</button>
+  </div>
+
+  <div class="note" id="exampleNote" hidden>
+    <span><strong>Example game.</strong> Two guesses are played and a few hunches are marked so you can see how it works.</span>
+    <button class="btn sm" id="exampleClear" type="button">Start my own game</button>
+    <button class="btn sm" id="exampleKeep" type="button">Keep it</button>
+  </div>
+
+  <main class="bench">
+    <div class="col">
+      <section class="panel">
+        <div class="sketches" id="board"></div>
+      </section>
+
+      <section class="panel letters">
+        <div class="dock" id="dock">
+          <div class="tray" id="tray"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel ledger" aria-label="Letter grid">
+      <details class="gridpane" id="gridPane">
+        <summary><h2>Grid</h2><span class="gsub" id="gridSub"></span></summary>
+        <div class="brushes" id="brushes"></div>
+        <div class="matrix" id="matrix"></div>
+      </details>
+    </section>
+  </main>
+</div>
+<div class="tour" id="tour" hidden>
+  <div class="tour-spot" id="tourSpot"></div>
+  <div class="tour-card" id="tourCard" role="dialog" aria-labelledby="tourTitle" aria-describedby="tourBody">
+    <div class="tour-step" id="tourStep"></div>
+    <h3 id="tourTitle"></h3>
+    <p id="tourBody"></p>
+    <div class="tour-actions">
+      <button class="btn sm" id="tourSkip" type="button">Skip tour</button>
+      <span class="grow"></span>
+      <button class="btn sm" id="tourBack" type="button">Back</button>
+      <button class="btn sm primary" id="tourNext" type="button">Next</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  const KEY = 'word-sketchpad-v2';
+  const OLD_KEY = 'five-letter-sketchpad-v1';
+  const LENGTHS = [5, 6, 7];
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const QWERTY = ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+  // Display states: 0 open, 1 confirmed here, 2 in word (tiles only), 3 not in word,
+  // 4 ruled out here, 5 hunch: maybe here, 6 hunch: probably not here
+  const STATES = {
+    0:{label:'No info', long:'No information'},
+    1:{label:'Here', long:'Confirmed in this spot'},
+    2:{label:'In word', long:'In the word, spot not confirmed'},
+    3:{label:'Not in word', long:'Confirmed not in the word'},
+    4:{label:'Not here', long:'Confirmed not in this spot'},
+    5:{label:'Maybe here', long:'Hunch: could go in this spot'},
+    6:{label:'Doubt here', long:'Hunch: probably not this spot'}
+  };
+  const BRUSH_GROUPS = [
+    {name:'Known', items:[[1,'1'],[4,'2']]},
+    {name:'Hunch (active scratch)', items:[[5,'3'],[6,'4']]},
+    {name:'', items:[[0,'0']]}
+  ];
+  const KEY_TO_BRUSH = {'1':1,'2':4,'3':5,'4':6,'0':0};
+  const isHunch = v => v === 5 || v === 6;
+
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const emptyRow = n => Array(n).fill('');
+  const normLetters = (r, n) => Array.from({length:n}, (_, i) => /^[A-Z]$/.test((r && r[i]) || '') ? r[i] : '');
+
+  // ---------- boards (one per word length) ----------
+  // cells: your own facts per spot (1 here, 4 not here), shared by everything.
+  // sketches: each has its own letters and its own hunches (h[L][s] = 5 maybe or 6 doubt).
+  // entry: the guess row at the bottom of the board.
+  function blankSketch(n){ return { letters:emptyRow(n), h:{} }; }
+  function blankBoard(n){
+    const cells = {}; LETTERS.forEach(l => cells[l] = Array(n).fill(0));
+    return { v:4, cells, sketches:[blankSketch(n)], active:0, entry:emptyRow(n), guesses:[], example:false };
+  }
+  function hunchOf(sk, L, s){ return (sk && sk.h[L] && sk.h[L][s]) || 0; }
+  function setHunch(sk, L, s, v){
+    if (!sk.h[L]) sk.h[L] = Array(N()).fill(0);
+    sk.h[L][s] = v;
+    if (sk.h[L].every(x => !x)) delete sk.h[L];
+  }
+
+  // Everything the game's colors tell you, worked out fresh from your guesses each time.
+  //   spot[L][s]: 1 = green here, 4 = ruled out here (yellow, or a gray copy)
+  //   min[L]: fewest copies of L the word can have (green + yellow copies in one guess)
+  //   exact[L]: exact copies, known when a guess also shows a gray copy of L (0 = not in the word)
+  function derive(b, n){
+    const spot = {}, min = {}, exact = {};
+    LETTERS.forEach(L => { spot[L] = Array(n).fill(0); min[L] = 0; exact[L] = null; });
+    b.guesses.forEach(g => {
+      const cnt = {}, gray = {};
+      [...g.word].forEach((L, j) => {
+        const m = g.marks[j];   // -1 not set yet, 0 gray, 1 yellow, 2 green
+        if (m === 2){ spot[L][j] = 1; cnt[L] = (cnt[L]||0) + 1; }
+        else if (m === 1){ if (spot[L][j] !== 1) spot[L][j] = 4; cnt[L] = (cnt[L]||0) + 1; }
+        else if (m === 0){ if (spot[L][j] !== 1) spot[L][j] = 4; gray[L] = true; }
+      });
+      Object.keys(cnt).forEach(L => { if (cnt[L] > min[L]) min[L] = cnt[L]; });
+      Object.keys(gray).forEach(L => { exact[L] = cnt[L] || 0; });
+    });
+    const out = L => exact[L] === 0 && min[L] === 0;
+    const isHere = (L, s) => !out(L) && (spot[L][s] === 1 || b.cells[L][s] === 1);
+    const hereAt = Array.from({length:n}, (_, s) => LETTERS.find(L => isHere(L, s)) || '');
+    const placed = {};
+    LETTERS.forEach(L => { placed[L] = 0; for (let s=0;s<n;s++) if (isHere(L, s)) placed[L]++; });
+    const full = L => exact[L] != null && exact[L] > 0 && placed[L] >= exact[L];
+    const ruled = (L, s) => out(L) || (!!hereAt[s] && hereAt[s] !== L) || spot[L][s] === 4 || b.cells[L][s] === 4 || (full(L) && !isHere(L, s));
+    // A letter that still needs k more copies and has exactly k open spots left must go in those spots.
+    const must = {};
+    LETTERS.forEach(L => {
+      must[L] = [];
+      const need = min[L] - placed[L];
+      if (min[L] > 0 && need > 0){
+        const open = [];
+        for (let s=0;s<n;s++) if (!isHere(L, s) && !ruled(L, s)) open.push(s);
+        if (open.length === need) must[L] = open;
+      }
+    });
+    return { spot, min, exact, out, isHere, hereAt, placed, full, must };
+  }
+  function exampleBoard(){
+    const b = blankBoard(5); b.example = true;
+    b.guesses = [{word:'CRANE', marks:[0,0,2,2,0]},{word:'SLOTH', marks:[0,2,0,1,0]}];
+    b.sketches = [
+      { letters:['','L','A','N','T'], h:{ P:[5,0,0,0,0], B:[5,0,0,0,0] } },
+      { letters:['G','L','A','N','T'], h:{ G:[6,0,0,0,0] } }
+    ];
+    return b;
+  }
+  function normalizeBoard(o, n){
+    const b = blankBoard(n);
+    if (!o) return b;
+    const legacyH = {};
+    if (o.cells) LETTERS.forEach(l => {
+      const r = o.cells[l];
+      if (Array.isArray(r) && r.length===n){
+        b.cells[l] = r.map(v => v === 1 || v === 4 ? v : 0);
+        if (r.some(isHunch)) legacyH[l] = r.map(v => isHunch(v) ? v : 0);
+      }
+    });
+    if (Array.isArray(o.guesses)){
+      const re = new RegExp('^[A-Z]{'+n+'}$');
+      b.guesses = o.guesses.filter(g => g && re.test(g.word) && Array.isArray(g.marks) && g.marks.length===n)
+        .map(g => ({ word:g.word, marks:g.marks.map(v => [-1,0,1,2].includes(v) ? v : -1) }));
+    }
+    const normH = h => {
+      const outH = {};
+      if (h && typeof h === 'object') LETTERS.forEach(L => {
+        const r = h[L];
+        if (Array.isArray(r) && r.length === n && r.some(isHunch)) outH[L] = r.map(v => isHunch(v) ? v : 0);
+      });
+      return outH;
+    };
+    if (o.v === 4 && Array.isArray(o.sketches) && o.sketches.length)
+      b.sketches = o.sketches.map(sk => ({ letters:normLetters(sk && sk.letters, n), h:normH(sk && sk.h) }));
+    else if (Array.isArray(o.drafts) && o.drafts.length)   // older boards: hunches were shared, so each sketch gets a copy
+      b.sketches = o.drafts.map(r => ({ letters:normLetters(r, n), h:normH(legacyH) }));
+    b.entry = o.v === 4 ? normLetters(o.entry, n) : emptyRow(n);
+    b.active = Math.max(0, Math.min(b.sketches.length-1, o.active|0));
+    b.example = !!o.example;
+    // Boards from before v3 wrote guess facts into the cells. Clear those copies; they're derived now.
+    if (o.v !== 3 && o.v !== 4 && o.cells){
+      const F = derive(b, n);
+      LETTERS.forEach(L => { b.cells[L] = b.cells[L].map((v, s) => (v === 1 && F.spot[L][s] === 1) || (v === 4 && F.spot[L][s] === 4) ? 0 : v); });
+    }
+    return b;
+  }
+  function defaultState(){ return { len:5, boards:{5:exampleBoard(), 6:blankBoard(6), 7:blankBoard(7)} }; }
+  function load(){
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw){
+        const o = JSON.parse(raw);
+        const s = { len: LENGTHS.includes(o.len) ? o.len : 5, boards:{} };
+        LENGTHS.forEach(n => s.boards[n] = normalizeBoard(o.boards && o.boards[n], n));
+        return s;
+      }
+      const old = localStorage.getItem(OLD_KEY);
+      if (old){ const s = defaultState(); s.boards[5] = normalizeBoard(JSON.parse(old), 5); return s; }
+    } catch(e){}
+    return null;
+  }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} }
+
+  let st = load() || defaultState();
+  const B = () => st.boards[st.len];
+  const N = () => st.len;
+  const activeSk = () => B().sketches[B().active];
+  // cursor.row is a sketch index, or 'e' for the guess row at the bottom
+  const ui = { brush:1, cursor:{row:'e', slot:0}, hl:null };
+  const undoStacks = {5:[], 6:[], 7:[]};
+  const rowArr = r => r === 'e' ? B().entry : B().sketches[r].letters;
+
+  function pushUndo(){ const u = undoStacks[N()]; u.push(JSON.stringify(B())); if (u.length > 200) u.shift(); }
+  function mut(fn){ pushUndo(); fn(); save(); render(); }
+  function undo(){
+    const u = undoStacks[N()];
+    if (!u.length){ toast('Nothing to undo'); return; }
+    st.boards[N()] = normalizeBoard(JSON.parse(u.pop()), N()); clampCursor(); save(); render(); toast('Undone');
+  }
+  function clampCursor(){
+    const b = B(), c = ui.cursor;
+    if (!b.sketches.length) b.sketches.push(blankSketch(N()));
+    b.active = Math.max(0, Math.min(b.sketches.length-1, b.active|0));
+    if (c.row !== 'e' && c.row >= b.sketches.length) c.row = b.sketches.length - 1;
+    c.slot = Math.max(0, Math.min(N()-1, c.slot));
+  }
+  function setActive(r, quiet){
+    if (B().active === r) return;
+    B().active = r; save();
+    if (!quiet) toast('Scratch '+(r+1)+' is active');
+  }
+  // Each length keeps its own board, so switching is safe and needs no confirmation.
+  function requestLength(n){ setLength(n); }
+  function setLength(n){
+    if (n === st.len) return;
+    st.len = n; save();
+    ui.cursor = {row:'e', slot:0}; ui.hl = null;
+    buildMatrix(); render();
+    toast(n+'-letter board');
+  }
+
+  let toastT;
+  function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1600); }
+
+  // ---------- derived display ----------
+  let WORDS = null;   // word list for the "probably not a word" check; null until loaded
+  let D = null;   // derived facts for the current board, rebuilt on each render
+  function facts(){ return D || (D = derive(B(), N())); }
+  function hereLetter(s){ return facts().hereAt[s]; }
+  function mustAt(s){ const F = facts(); return LETTERS.find(L => F.must[L].includes(s)) || ''; }
+  // What one spot shows for a letter, given a sketch's hunches.
+  function disp(L, s, sk){
+    const F = facts(), raw = B().cells[L][s];
+    if (F.out(L)) return {v:3, fact:true, why:L+' is not in the word'};
+    if (F.isHere(L, s)) return {v:1, fact:true};
+    const h = F.hereAt[s];
+    if (h && h !== L) return {v:4, fact:true, implied:true, why:'spot '+(s+1)+' is '+h};
+    if (F.spot[L][s] === 4 || raw === 4) return {v:4, fact:true};
+    if (F.full(L)) return {v:4, fact:true, implied:true, why:'every '+L+' is already placed'};
+    if (F.must[L].includes(s)) return {v:0, must:true, why:'must be here: the only spot left for '+L};
+    const hv = hunchOf(sk, L, s);
+    if (hv) return {v:hv};
+    return {v:0};
+  }
+  function countLabel(L){
+    const F = facts();
+    if (F.exact[L] > 0) return '×'+F.exact[L];
+    if (F.min[L] >= 2) return F.min[L]+'+';
+    return '';
+  }
+  function summary(L){
+    const F = facts();
+    if (F.out(L)) return 'k-out';
+    if (F.placed[L] > 0) return 'k-here';
+    if (F.min[L] > 0) return 'k-in';
+    const sk = activeSk();
+    if (sk.h[L] && sk.h[L].includes(5)) return 'k-hunch';
+    return '';
+  }
+  function glyph(v, L){ return v===1||v===2||v===3 ? L : v===4 ? '✕' : v===5 ? '?' : v===6 ? '✕' : ''; }
+  const plural = (k, L) => k > 1 ? k+' '+L+"'s" : L;
+  function rowStatus(row, sk){
+    const F = facts(), bad = [], hunch = [], neutral = [], seen = new Set();
+    row.forEach((L, s) => {
+      if (!L) return;
+      const d = disp(L, s, sk);
+      if (d.v === 3){ if (!seen.has(L)) bad.push(L+' is not in the word'); seen.add(L); }
+      else if (d.v === 4){ const h = F.hereAt[s]; bad.push(h && h !== L ? 'Spot '+(s+1)+' is '+h : L+" can't go in spot "+(s+1)); }
+      else if (d.v === 6) hunch.push(L+' in spot '+(s+1)+' goes against a hunch');
+      const m = mustAt(s);
+      if (m && m !== L && d.v !== 3 && d.v !== 4) bad.push('Spot '+(s+1)+' must be '+m);
+    });
+    const filled = row.filter(Boolean).length, full = filled === N(), need = [];
+    LETTERS.forEach(L => {
+      const have = row.filter(x => x === L).length;
+      if (have < F.min[L]) need.push(plural(F.min[L], L));
+      if (F.exact[L] > 0 && have > F.exact[L]) bad.push('Only '+plural(F.exact[L], L));
+    });
+    if (need.length) (full ? bad : neutral).push((full ? 'Missing ' : 'Still needs ') + need.join(', '));
+    // Only complete words are checked, and only against the word list. Nothing is ever suggested.
+    const warn = full && WORDS && !WORDS.has(row.join('')) ? ['Probably not a word'] : [];
+    return {bad, hunch, neutral, warn, ok: full && !bad.length && !hunch.length && !warn.length};
+  }
+
+  // ---------- drag & drop (pointer-based, works with touch) ----------
+  let drag = null, lastDragEnd = 0;
+  // Taps (mouse, touch and keyboard) all go through the native click event.
+  // Pointer tracking only starts for elements that have something to drag.
+  function draggable(node, getPayload, onTap){
+    node.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const p = getPayload();
+      if (!p) return;
+      drag = { p, node, x:e.clientX, y:e.clientY, id:e.pointerId, active:false, ghost:null, target:null };
+      try { node.setPointerCapture(e.pointerId); } catch(_){}
+      e.preventDefault();
+    });
+    node.addEventListener('click', () => { if (Date.now() - lastDragEnd < 400) return; onTap(); });
+  }
+  function makeGhost(p){
+    const g = el('div', 'drag-ghost');
+    if (p.type==='letter'){ g.classList.add('gl'); g.textContent = p.letter; }
+    else { g.classList.add('gs'); g.append(el('span', 'sw s'+p.value, glyph(p.value, 'A')), document.createTextNode(STATES[p.value].label)); }
+    document.body.appendChild(g); return g;
+  }
+  function accepts(p, t){
+    const k = t.dataset.drop;
+    return p.type==='letter' ? k==='slot' : (k==='cell' || k==='rowlabel');
+  }
+  function findTarget(x, y){
+    const hit = document.elementFromPoint(x, y);
+    const t = hit && hit.closest('[data-drop]');
+    return t && accepts(drag.p, t) ? t : null;
+  }
+  document.addEventListener('pointermove', e => {
+    if (paint && e.pointerId===paint.id){
+      const c = document.elementFromPoint(e.clientX, e.clientY);
+      const cell = c && c.closest('.cell');
+      if (cell) setCellLive(cell.dataset.letter, +cell.dataset.slot, paint.val, paint.brush);
+      return;
+    }
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.active){
+      if (!drag.p || Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 6) return;
+      drag.active = true; drag.ghost = makeGhost(drag.p); document.body.classList.add('dragging');
+      if (drag.p.type==='letter') setHL(drag.p.letter);
+    }
+    drag.ghost.style.left = e.clientX+'px'; drag.ghost.style.top = e.clientY+'px';
+    const t = findTarget(e.clientX, e.clientY);
+    if (t !== drag.target){
+      if (drag.target) drag.target.classList.remove('drop-hover');
+      if (t) t.classList.add('drop-hover');
+      drag.target = t;
+    }
+  });
+  function endDrag(e, cancelled){
+    if (paint && e.pointerId===paint.id){ paint = null; save(); render(); return; }
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (d.ghost) d.ghost.remove();
+    if (d.target) d.target.classList.remove('drop-hover');
+    document.body.classList.remove('dragging');
+    if (!d.active) return; // a plain tap: the click handler takes it from here
+    lastDragEnd = Date.now();
+    if (cancelled) { setHL(null); return; }
+    drop(d.p, d.target); setHL(null);
+  }
+  document.addEventListener('pointerup', e => endDrag(e, false));
+  document.addEventListener('pointercancel', e => endDrag(e, true));
+
+  const parseRow = v => v === 'e' ? 'e' : +v;
+  function drop(p, t){
+    if (!t){
+      if (p.from) { mut(() => { rowArr(p.from.row)[p.from.slot] = ''; }); toast('Removed '+p.letter); }
+      return;
+    }
+    const k = t.dataset.drop;
+    if (k==='slot'){
+      const r = parseRow(t.dataset.row), s = +t.dataset.slot;
+      if (p.from && p.from.row===r && p.from.slot===s) return;
+      mut(() => {
+        const arr = rowArr(r), prev = arr[s];
+        arr[s] = p.letter;
+        // Dragging out of the guess row into a sketch copies the letter; moves within a row (or between sketches) swap.
+        const copy = p.from && p.from.row === 'e' && r !== 'e';
+        if (p.from && !copy) rowArr(p.from.row)[p.from.slot] = prev;
+        ui.cursor = {row:r, slot:s};
+        if (r !== 'e') B().active = r;
+      });
+    } else if (k==='cell'){
+      mut(() => { setVal(t.dataset.letter, +t.dataset.slot, p.value, p.value); });
+    } else if (k==='rowlabel'){
+      mut(() => { for (let s=0;s<N();s++) setVal(t.dataset.letter, s, p.value, p.value); });
+    }
+  }
+
+  // ---------- typing ----------
+  // Guess row: the cursor moves along as you type. Sketch rows: the cursor stays put; a new letter
+  // replaces the tile and the same letter again cycles that sketch's hunch.
+  function typeLetter(L){
+    const c = ui.cursor;
+    if (c.row === 'e') mut(() => { B().entry[c.slot] = L; c.slot = Math.min(N()-1, c.slot+1); });
+    else {
+      const sk = B().sketches[c.row];
+      if (sk.letters[c.slot] === L) cycleHunch(L, c.slot, c.row);
+      else mut(() => { sk.letters[c.slot] = L; });
+    }
+    revealCursor();
+  }
+  function backspace(){
+    const c = ui.cursor, arr = rowArr(c.row);
+    let s = c.slot;
+    if (c.row === 'e' && !arr[s] && s > 0) s--;
+    if (arr[s]) mut(() => { arr[s] = ''; c.slot = s; });
+    else { c.slot = s; render(); }
+    revealCursor();
+  }
+  function moveCursor(dx, dy){
+    const c = ui.cursor;
+    if (dx) c.slot = Math.max(0, Math.min(N()-1, c.slot+dx));
+    if (dy){
+      const rows = [...B().sketches.keys(), 'e'];
+      let i = rows.indexOf(c.row); i = Math.max(0, Math.min(rows.length-1, i+dy)); c.row = rows[i];
+      if (c.row !== 'e') setActive(c.row, true);
+    }
+    render();
+  }
+  document.addEventListener('keydown', e => {
+    const tg = e.target;
+    if (tg && (tg.tagName==='INPUT' || tg.tagName==='TEXTAREA' || tg.isContentEditable)) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (/^[a-zA-Z]$/.test(e.key)){ e.preventDefault(); typeLetter(e.key.toUpperCase()); return; }
+    if (e.key in KEY_TO_BRUSH){ ui.brush = KEY_TO_BRUSH[e.key]; renderBrushes(); toast('Mark: '+STATES[ui.brush].long); return; }
+    if (e.key==='Backspace' || e.key==='Delete'){ e.preventDefault(); backspace(); return; }
+    if (e.key==='ArrowLeft'){ e.preventDefault(); moveCursor(-1,0); }
+    else if (e.key==='ArrowRight'){ e.preventDefault(); moveCursor(1,0); }
+    else if (e.key==='ArrowUp'){ e.preventDefault(); moveCursor(0,-1); }
+    else if (e.key==='ArrowDown'){ e.preventDefault(); moveCursor(0,1); }
+    else if (e.key==='Enter' && tg.tagName!=='BUTTON'){ e.preventDefault(); enterKey(); }
+  });
+
+  // ---------- grid ----------
+  // Facts (here / not here) are shared; hunches belong to the active sketch.
+  function cellVal(L, s, brush){ return isHunch(brush) ? hunchOf(activeSk(), L, s) : B().cells[L][s]; }
+  function setVal(L, s, v, brush){
+    if (isHunch(v)) setHunch(activeSk(), L, s, v);
+    else if (v === 0){
+      if (!isHunch(brush)) B().cells[L][s] = 0;
+      if (brush === 0 || isHunch(brush)) setHunch(activeSk(), L, s, 0);
+    }
+    else B().cells[L][s] = v;
+  }
+  let paint = null, suppressClick = false;
+  let cellEls = {}, rowEls = {}, labEls = {}, colHeads = [];
+  const keyEls = {};
+  function setCellLive(L, s, v, brush){ setVal(L, s, v, brush); D = null; renderMatrix(); renderTray(); renderBoard(); }
+  function setHL(L){ ui.hl = L; LETTERS.forEach(l => rowEls[l] && rowEls[l].classList.toggle('hl', l===L)); }
+
+  function buildMatrix(){
+    const m = $('matrix'), n = N();
+    m.innerHTML = ''; m.style.setProperty('--n', n);
+    cellEls = {}; rowEls = {}; labEls = {}; colHeads = [];
+    const head = el('div', 'mrow mhead');
+    head.appendChild(el('span'));
+    for (let s=0;s<n;s++){ const h = el('span', 'colhead', 'Spot '+(s+1)); colHeads.push(h); head.appendChild(h); }
+    m.appendChild(head);
+    LETTERS.forEach(L => {
+      const row = el('div', 'mrow'); rowEls[L] = row;
+      const lab = el('button', 'lab', L); lab.type = 'button'; lab.dataset.drop = 'rowlabel'; lab.dataset.letter = L;
+      labEls[L] = lab;
+      row.appendChild(lab);
+      cellEls[L] = [];
+      for (let s=0;s<n;s++){
+        const c = el('button', 'cell'); c.type = 'button';
+        c.dataset.drop = 'cell'; c.dataset.letter = L; c.dataset.slot = s;
+        cellEls[L].push(c); row.appendChild(c);
+      }
+      m.appendChild(row);
+    });
+  }
+  (function wireMatrix(){
+    const m = $('matrix');
+    m.addEventListener('pointerdown', e => {
+      const cell = e.target.closest('.cell');
+      if (!cell || e.pointerType !== 'mouse' || e.button !== 0) return;
+      e.preventDefault();
+      const L = cell.dataset.letter, s = +cell.dataset.slot, brush = ui.brush;
+      const val = brush !== 0 && cellVal(L, s, brush) === brush ? 0 : brush;
+      pushUndo(); paint = {val, brush, id:e.pointerId}; suppressClick = true;
+      setCellLive(L, s, val, brush);
+    });
+    m.addEventListener('click', e => {
+      if (suppressClick){ suppressClick = false; return; }
+      const cell = e.target.closest('.cell'), lab = e.target.closest('.lab'), brush = ui.brush;
+      if (cell){
+        const L = cell.dataset.letter, s = +cell.dataset.slot;
+        mut(() => { setVal(L, s, brush !== 0 && cellVal(L, s, brush) === brush ? 0 : brush, brush); });
+      } else if (lab){
+        const L = lab.dataset.letter;
+        mut(() => {
+          let all = true; for (let s=0;s<N();s++) if (cellVal(L, s, brush) !== brush) all = false;
+          for (let s=0;s<N();s++) setVal(L, s, all && brush !== 0 ? 0 : brush, brush);
+        });
+      }
+    });
+  })();
+
+  (function buildTray(){
+    const t = $('tray');
+    QWERTY.forEach((r, ri) => {
+      const row = el('div', 'tray-row r'+(ri+1));
+      if (ri === 1) row.appendChild(navKey('navL', '←', 'Previous spot', -1));
+      if (ri === 2){
+        const ek = el('button', 'key wide', 'Enter'); ek.type = 'button'; ek.id = 'enterKey';
+        ek.addEventListener('click', enterKey); row.appendChild(ek);
+      }
+      [...r].forEach(L => {
+        const k = el('button', 'key', L); k.type = 'button'; keyEls[L] = k;
+        k.setAttribute('aria-label', 'Letter '+L);
+        draggable(k, () => ({type:'letter', letter:L}), () => typeLetter(L));
+        k.addEventListener('pointerenter', () => { if (!drag) setHL(L); });
+        k.addEventListener('pointerleave', () => { if (!drag) setHL(null); });
+        row.appendChild(k);
+      });
+      if (ri === 1) row.appendChild(navKey('navR', '→', 'Next spot', 1));
+      if (ri === 2){
+        const bk = el('button', 'key wide', '⌫'); bk.type = 'button'; bk.setAttribute('aria-label', 'Delete letter');
+        bk.addEventListener('click', backspace); row.appendChild(bk);
+      }
+      t.appendChild(row);
+    });
+  })();
+
+  // A three-position slide switch: tap a position, or drag the knob and let go near one.
+  (function buildLengthSwitch(){
+    const sw = $('lenSwitch');
+    LENGTHS.forEach(n => {
+      const b = el('button', 'ls-opt', String(n)); b.type = 'button'; b.dataset.len = n;
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-label', n+'-letter words');
+      sw.appendChild(b);
+    });
+    let down = null;
+    const posAt = x => { const r = sw.getBoundingClientRect(), seg = r.width / 3; return Math.max(0, Math.min(2, (x - r.left - seg/2) / seg)); };
+    sw.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      down = {id:e.pointerId};
+      try { sw.setPointerCapture(e.pointerId); } catch(_){}
+      sw.classList.add('dragging'); e.preventDefault();
+    });
+    sw.addEventListener('pointermove', e => { if (down && e.pointerId === down.id) sw.style.setProperty('--pos', posAt(e.clientX)); });
+    const finish = (e, cancel) => {
+      if (!down || e.pointerId !== down.id) return;
+      down = null; sw.classList.remove('dragging');
+      const i = Math.round(posAt(e.clientX));
+      syncSwitch();
+      if (!cancel){ closeMenu(); requestLength(LENGTHS[i]); }
+    };
+    sw.addEventListener('pointerup', e => finish(e, false));
+    sw.addEventListener('pointercancel', e => finish(e, true));
+    sw.addEventListener('keydown', e => {
+      const i = LENGTHS.indexOf(st.len); let j = null;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') j = Math.max(0, i-1);
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') j = Math.min(LENGTHS.length-1, i+1);
+      else if (e.key === 'Enter' || e.key === ' '){ const t = e.target.closest('.ls-opt'); if (t) j = LENGTHS.indexOf(+t.dataset.len); }
+      if (j === null) return;
+      e.preventDefault(); e.stopPropagation();
+      requestLength(LENGTHS[j]);
+    });
+  })();
+  function syncSwitch(){
+    const sw = $('lenSwitch'), i = LENGTHS.indexOf(N());
+    sw.style.setProperty('--pos', i);
+    sw.querySelectorAll('.ls-opt').forEach(b => { const on = +b.dataset.len === N(); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+    $('lsKnob').textContent = N();
+  }
+
+  // ---------- render ----------
+  function renderMatrix(){
+    const F = facts(), sk = activeSk();
+    LETTERS.forEach(L => {
+      const lab = labEls[L], cnt = countLabel(L);
+      lab.className = 'lab ' + summary(L);
+      lab.innerHTML = '';
+      lab.append(document.createTextNode(L));
+      if (cnt) lab.appendChild(el('small', null, cnt));
+      lab.title = F.out(L) ? L+' is not in the word' : F.exact[L] > 0 ? 'Exactly '+plural(F.exact[L], L)+' in the word' : F.min[L] > 0 ? 'At least '+plural(F.min[L], L)+' in the word' : 'Mark every spot for '+L;
+      rowEls[L].classList.toggle('out', F.out(L));
+      for (let s=0;s<N();s++){
+        const d = disp(L, s, sk), c = cellEls[L][s];
+        c.className = 'cell s'+d.v + (d.implied ? ' implied' : '') + (d.must ? ' must' : '');
+        c.textContent = d.must ? '!' : glyph(d.v, L);
+        c.title = L+' in spot '+(s+1)+': '+(d.why || STATES[d.v].long);
+        c.setAttribute('aria-label', c.title);
+      }
+    });
+    colHeads.forEach((h,s) => h.classList.toggle('on', ui.cursor.slot===s));
+    $('gridSub').textContent = B().sketches.length > 1 ? 'Hunches from scratch '+(B().active+1) : '';
+  }
+  // Key fill shows what you know about the letter overall. Corner marks show the active
+  // sketch's hunches (and ruled-out facts) for the spot the cursor is on.
+  function renderTray(){
+    const s = ui.cursor.slot, F = facts(), sk = activeSk();
+    LETTERS.forEach(L => {
+      const k = keyEls[L], sum = summary(L);
+      let cls = 'key ' + (sum === 'k-hunch' ? '' : sum), badge = '', note = '';
+      if (!F.out(L)){
+        const d = disp(L, s, sk);
+        if (d.v === 4){ cls += ' sp-not'; badge = '✕'; note = ', ruled out in spot '+(s+1); }
+        else if (d.v === 5){ cls += ' sp-maybe'; badge = '?'; note = ', maybe in spot '+(s+1); }
+        else if (d.v === 6){ cls += ' sp-doubt'; badge = '✕'; note = ', doubt in spot '+(s+1); }
+        else if (d.must){ cls += ' sp-must'; badge = '!'; note = ', must go in spot '+(s+1); }
+      }
+      k.className = cls;
+      k.dataset.badge = badge;
+      k.setAttribute('aria-label', 'Letter '+L+note);
+    });
+  }
+
+  function tileFor(L, s, sk, opts){
+    const b = el('button', 'tile'); b.type = 'button';
+    if (L){
+      const d = disp(L, s, sk);
+      const v = d.v;
+      b.textContent = L; b.classList.add('s'+v);
+      if (d.implied) b.classList.add('clash');
+      if (d.must) b.classList.add('must');
+      const badge = v===3 || v===4 || v===6 ? '✕' : v===5 ? '?' : d.must ? '!' : '';
+      if (badge) b.appendChild(el('span', 'badge', badge));
+      b.setAttribute('aria-label', L+' in spot '+(s+1)+'. '+(d.why || STATES[v].long));
+    } else {
+      b.classList.add('empty');
+      // Faint letters: a spot you've confirmed, or (with a green !) the only spot left for a letter.
+      const g = opts && opts.ghost ? hereLetter(s) : '';
+      const m = opts && opts.ghost && !g ? mustAt(s) : '';
+      if (g) b.appendChild(el('span', 'ghost-l', g));
+      else if (m){ b.classList.add('must'); b.appendChild(el('span', 'ghost-l', m)); b.appendChild(el('span', 'badge', '!')); b.setAttribute('aria-label', 'Empty spot '+(s+1)+'. '+m+' must go here'); return b; }
+      b.setAttribute('aria-label', 'Empty spot '+(s+1));
+    }
+    return b;
+  }
+
+  // Cycles one sketch's hunch for a letter in a spot: maybe here, doubt here, none.
+  function cycleHunch(L, s, r){
+    const sk = B().sketches[r], d = disp(L, s, sk);
+    if (d.v === 1 || d.v === 3 || d.v === 4){
+      toast(L+' in spot '+(s+1)+' is already known: '+(d.why || STATES[d.v].long.toLowerCase()));
+      return;
+    }
+    const v = hunchOf(sk, L, s);
+    const next = v === 5 ? 6 : v === 6 ? 0 : 5;
+    mut(() => { setHunch(B().sketches[r], L, s, next); B().active = r; });
+    toast(L+' in spot '+(s+1)+': '+(next === 0 ? 'no hunch' : STATES[next].label.toLowerCase()));
+  }
+
+  function statusChips(row, sk){
+    const stat = rowStatus(row, sk), status = el('div', 'status');
+    stat.bad.forEach(t => status.appendChild(el('span', 'chip bad', t)));
+    stat.hunch.forEach(t => status.appendChild(el('span', 'chip hunch', t)));
+    stat.neutral.forEach(t => status.appendChild(el('span', 'chip', t)));
+    stat.warn.forEach(t => status.appendChild(el('span', 'chip warn', t)));
+    if (stat.ok) status.appendChild(el('span', 'chip ok', 'Fits your notes'));
+    return status;
+  }
+  function slotTile(L, s, r, sk, ghost){
+    const t = tileFor(L, s, sk, {ghost});
+    t.dataset.drop = 'slot'; t.dataset.row = r; t.dataset.slot = s;
+    if (ui.cursor.row === r && ui.cursor.slot === s) t.classList.add('cur');
+    draggable(t, () => rowArr(r)[s] ? {type:'letter', letter:rowArr(r)[s], from:{row:r, slot:s}} : null,
+      () => {
+        const isCur = ui.cursor.row === r && ui.cursor.slot === s;
+        const Lt = rowArr(r)[s];
+        if (r !== 'e' && isCur && Lt) cycleHunch(Lt, s, r);
+        else { ui.cursor = {row:r, slot:s}; if (r !== 'e') setActive(r, true); render(); }
+      });
+    if (L){
+      t.addEventListener('pointerenter', () => { if (!drag) setHL(L); });
+      t.addEventListener('pointerleave', () => { if (!drag) setHL(null); });
+    }
+    return t;
+  }
+
+  function renderBoard(){
+    const wrap = $('board'); wrap.innerHTML = '';
+    const b = B();
+    // Played guesses: tap a tile to cycle gray, yellow, green.
+    b.guesses.forEach((g, i) => {
+      const row = el('div', 'guess');
+      const tiles = el('div', 'tiles'); tiles.style.setProperty('--n', N());
+      [...g.word].forEach((L, j) => {
+        const t = el('button', 'tile g'+g.marks[j], L); t.type = 'button';
+        t.setAttribute('aria-label', 'Guess '+(i+1)+', '+L+' in spot '+(j+1)+': '+MARK_NAMES[g.marks[j]+1]+'. Tap to change color');
+        t.addEventListener('click', () => cycleGuessMark(i, j));
+        tiles.appendChild(t);
+      });
+      const x = el('button', 'gx', '✕'); x.type = 'button';
+      x.setAttribute('aria-label', 'Remove guess '+(i+1)+', '+g.word); x.title = 'Remove this guess';
+      x.addEventListener('click', () => removeGuess(i));
+      row.append(tiles, x);
+      wrap.appendChild(row);
+    });
+    const sdiv = el('div', 'divider');
+    const add = el('button', 'add-sketch', '+'); add.type = 'button';
+    add.setAttribute('aria-label', 'Add scratch'); add.title = 'Add a scratch with its own hunches';
+    add.addEventListener('click', addSketch);
+    sdiv.append(el('span', null, 'Scratches'), add);
+    wrap.appendChild(sdiv);
+    const list = el('div', 'sketch-list');
+    b.sketches.forEach((sk, r) => {
+      const isActive = b.active === r;
+      const box = el('div', 'sketch' + (isActive ? ' active' : ''));
+      const line = el('div', 'sk-line');
+      const tiles = el('div', 'tiles'); tiles.style.setProperty('--n', N());
+      sk.letters.forEach((L, s) => tiles.appendChild(slotTile(L, s, r, sk, true)));
+      line.appendChild(tiles);
+      if (isActive){
+        if (b.sketches.length > 1){
+          const x = el('button', 'gx', '✕'); x.type = 'button';
+          x.setAttribute('aria-label', 'Remove scratch '+(r+1)); x.title = 'Remove this scratch';
+          x.addEventListener('click', () => mut(() => {
+            const bb = B(); bb.sketches.splice(r, 1);
+            bb.active = Math.min(r, bb.sketches.length-1);
+            if (ui.cursor.row !== 'e') ui.cursor.row = bb.active;
+          }));
+          line.appendChild(x);
+        }
+      } else {
+        const a = el('button', 'gx pick', ''); a.type = 'button';
+        a.setAttribute('aria-label', 'Make scratch '+(r+1)+' active'); a.title = 'Make this scratch active';
+        a.addEventListener('click', () => { setActive(r); render(); });
+        line.appendChild(a);
+      }
+      box.appendChild(line);
+      if (ui.cursor.row === r){
+        const chips = statusChips(sk.letters, sk);
+        if (chips.children.length){ const side = el('div', 'sk-side'); side.appendChild(chips); box.appendChild(side); }
+      }
+      list.appendChild(box);
+    });
+    wrap.appendChild(list);
+    // The guess row: type straight through, press Enter to play it.
+    wrap.appendChild(el('div', 'divider', 'Guess'));
+    const entry = el('div', 'sketch entry');
+    const eline = el('div', 'sk-line');
+    const etiles = el('div', 'tiles'); etiles.style.setProperty('--n', N());
+    b.entry.forEach((L, s) => etiles.appendChild(slotTile(L, s, 'e', activeSk(), true)));
+    eline.appendChild(etiles);
+    entry.appendChild(eline);
+    if (b.entry.some(Boolean)){
+      const chips = statusChips(b.entry, activeSk());
+      if (chips.children.length){ const side = el('div', 'sk-side'); side.appendChild(chips); entry.appendChild(side); }
+    }
+    wrap.appendChild(entry);
+  }
+
+  function renderBrushes(){
+    const b = $('brushes'); b.innerHTML = '';
+    BRUSH_GROUPS.forEach(grp => {
+      const g = el('div', 'bgroup');
+      if (grp.name) g.appendChild(el('span', 'glabel', grp.name));
+      grp.items.forEach(([v, key]) => {
+        const btn = el('button', 'brush' + (ui.brush===v ? ' on' : '')); btn.type = 'button';
+        btn.title = STATES[v].long + ' (key ' + key + ')';
+        btn.setAttribute('aria-pressed', ui.brush===v);
+        btn.append(el('span', 'sw s'+v, glyph(v, 'A')), document.createTextNode(STATES[v].label), el('kbd', null, key));
+        draggable(btn, () => ({type:'state', value:v}), () => { ui.brush = v; renderBrushes(); });
+        g.appendChild(btn);
+      });
+      b.appendChild(g);
+    });
+  }
+
+  function render(){
+    clampCursor(); D = null;
+    renderMatrix(); renderTray(); renderBoard(); renderBrushes();
+    renderDock();
+    $('exampleNote').hidden = !B().example;
+    if (tourIdx >= 0) tourAfterRender();
+    syncSwitch();
+    setHL(ui.hl);
+  }
+
+  // ---------- actions ----------
+  const MARK_NAMES = ['no color yet', 'gray', 'yellow', 'green'];
+  // Enter on the guess row plays it. Enter on a sketch copies that sketch into the guess row.
+  function enterKey(){
+    const c = ui.cursor;
+    if (c.row === 'e'){
+      const row = B().entry;
+      if (row.some(x => !x)){ toast('Fill all '+N()+' letters to play this row'); return; }
+      const word = row.join('');
+      mut(() => {
+        B().guesses.push({ word, marks:Array(N()).fill(-1) });
+        B().entry = emptyRow(N());
+        ui.cursor = {row:'e', slot:0};
+      });
+      toast('Played '+word+". Tap its tiles to match the game's colors.");
+    } else {
+      const letters = B().sketches[c.row].letters.slice();
+      mut(() => {
+        B().entry = letters;
+        const firstEmpty = letters.indexOf('');
+        ui.cursor = {row:'e', slot: firstEmpty === -1 ? N()-1 : firstEmpty};
+      });
+      toast('Copied scratch '+(c.row+1)+' to the guess row');
+    }
+    revealCursor();
+  }
+  // Tapping a played tile cycles gray, yellow, green. The grid re-derives from all guesses.
+  function cycleGuessMark(i, j){
+    mut(() => { const g = B().guesses[i], m = g.marks[j]; g.marks[j] = m === -1 ? 0 : m === 0 ? 1 : m === 1 ? 2 : 0; });
+  }
+  function removeGuess(i){
+    const g = B().guesses[i];
+    if (!g) return;
+    mut(() => { B().guesses.splice(i, 1); });
+    toast('Removed '+g.word);
+  }
+  function addSketch(){
+    mut(() => {
+      const b = B(); b.sketches.push(blankSketch(N()));
+      b.active = b.sketches.length - 1;
+      ui.cursor = {row:b.active, slot:0};
+    });
+    toast('Scratch '+B().sketches.length+' added and active');
+    revealCursor();
+  }
+
+  // ⋯ menu
+  const menu = $('menu'), menuBtn = $('menuBtn'), help = $('help');
+  function openMenu(){ menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); }
+  function closeMenu(){ menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
+  menuBtn.addEventListener('click', () => { menu.hidden ? openMenu() : closeMenu(); });
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menu-wrap')) closeMenu(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (tourIdx >= 0){ endTour(); return; }
+    if (!menu.hidden){ closeMenu(); menuBtn.focus(); }
+  }, true);
+  $('helpBtn').addEventListener('click', () => {
+    closeMenu(); help.hidden = false; help.open = true;
+    help.scrollIntoView({block:'nearest'});
+  });
+  help.addEventListener('toggle', () => { if (!help.open) help.hidden = true; });
+
+  function clearBoard(){
+    mut(() => { st.boards[N()] = blankBoard(N()); ui.cursor = {row:'e', slot:0}; });
+    toast(N()+'-letter board cleared');
+  }
+  let armT;
+  $('clearBtn').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (b.classList.contains('danger-armed')){ clearTimeout(armT); b.classList.remove('danger-armed'); b.textContent = 'Clear board'; clearBoard(); closeMenu(); return; }
+    b.classList.add('danger-armed'); b.textContent = 'Tap again to clear';
+    armT = setTimeout(() => { b.classList.remove('danger-armed'); b.textContent = 'Clear board'; }, 3000);
+  });
+  $('exampleClear').addEventListener('click', clearBoard);
+  $('exampleKeep').addEventListener('click', () => { B().example = false; save(); render(); });
+
+
+  // ---------- docked keyboard ----------
+  function navKey(id, label, aria, dx){
+    const k = el('button', 'key nav', label); k.type = 'button'; k.id = id;
+    k.setAttribute('aria-label', aria);
+    k.addEventListener('click', () => { moveCursor(dx, 0); revealCursor(); });
+    return k;
+  }
+  function revealCursor(){
+    const cur = document.querySelector('.tile.cur');
+    const t = cur && cur.closest('.sketch');
+    if (!t) return;
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    t.scrollIntoView({block:'nearest', behavior: reduce ? 'auto' : 'smooth'});
+  }
+  function renderDock(){
+    const c = ui.cursor;
+    $('navL').disabled = c.slot === 0;
+    $('navR').disabled = c.slot === N()-1;
+    const ek = $('enterKey');
+    ek.setAttribute('aria-label', c.row === 'e' ? 'Play the guess row' : 'Copy this scratch to the guess row');
+  }
+
+  const dock = $('dock');
+  function syncDock(){
+    const fixed = getComputedStyle(dock).position === 'fixed';
+    document.documentElement.style.setProperty('--dock-h', fixed ? dock.offsetHeight+'px' : '0px');
+  }
+  if (window.ResizeObserver) new ResizeObserver(syncDock).observe(dock);
+  window.addEventListener('resize', syncDock);
+
+  // Remember whether you keep the grid open (this browser only).
+  const gridPane = $('gridPane'), GRID_KEY = 'word-sketchpad-grid-open';
+  try { if (localStorage.getItem(GRID_KEY) === '1') gridPane.open = true; } catch(e){}
+  gridPane.addEventListener('toggle', () => { try { localStorage.setItem(GRID_KEY, gridPane.open ? '1' : '0'); } catch(e){} });
+
+  // ---------- guided tour ----------
+  // Steps whose target isn't on the board (say, no guesses yet) are skipped.
+  const TOUR_KEY = 'word-sketchpad-toured';
+  const TOUR = [
+    { title:'Welcome to Scratchle',
+      body:"A scratchpad for 5-, 6- and 7-letter word games. It never suggests words. It keeps track of what you know and what you suspect, so the thinking stays yours.",
+      next:'Start tour' },
+    { sel:'.guess', title:'Played guesses',
+      body:"Words you've played sit at the top. Tap a tile to match the color the game gave you: gray, yellow, green. Everything else updates from these." },
+    { sel:'.sketch:not(.entry)', title:'Scratches',
+      body:'Scratch rows are for trying ideas before you guess. Try it: tap a tile in this row.',
+      enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return ui.cursor.row !== 'e'; } },
+    { sel:'.sketch.active', title:'Hunches',
+      body:'Type a letter into the selected tile. Type the same letter again to mark a hunch: ? for maybe here, then ✕ for doubt here, then none. In scratches the cursor stays put.' },
+    { sel:'.add-sketch', title:'More than one idea',
+      body:'Have a second theory? Give it its own scratch. Try it: tap the + next to Scratches.',
+      enter(){ tourBase = B().sketches.length; }, done(){ return B().sketches.length > tourBase; } },
+    { sel:'.sketch-list', title:'Each scratch keeps its own hunches',
+      body:"Hunches belong to the scratch you mark them in. P can be a 'maybe' for spot 1 in one scratch and a 'doubt' in another, and they never clash. Facts from your guesses apply to every scratch." },
+    { sel:'.sketch.active', title:'The active scratch',
+      body:"The blue border marks the active scratch. The keyboard and the Grid show its hunches. Tapping a tile makes its scratch active, or tap the circle at the end of another scratch to switch without moving your cursor." },
+    { sel:'.sketch.entry', title:'Guess row',
+      body:'Type your next guess here. The cursor moves along as you type, and Enter plays it. Enter on a scratch copies it down here.' },
+    { sel:'#tray', title:'Keyboard',
+      body:"Key colors show what you know about each letter. Corner marks show the active scratch for the spot you're on: ? maybe, gray ✕ doubt, red ✕ ruled out, green ! the only spot left." },
+    { sel:'.ledger', title:'Grid',
+      body:'Open the Grid to see every letter in every spot. Labels on the left show counts: 2+ means at least two, ×1 means exactly one.' },
+    { sel:'#lenSwitch', title:'Word length',
+      body:'Slide or tap the switch to change between 5, 6 and 7 letters. Each length keeps its own board.' },
+    { sel:'#menuBtn', title:'Menu',
+      body:'Help, this tour and Clear board live here.', next:'Done' }
+  ];
+  let tourIdx = -1, tourBusy = false, tourBase = 0;
+  const tourEl = $('tour'), tourCard = $('tourCard'), tourSpot = $('tourSpot');
+  function startTour(){ closeMenu(); tourIdx = 0; showStep(1); }
+  function endTour(){
+    tourIdx = -1; tourEl.hidden = true;
+    try { localStorage.setItem(TOUR_KEY, '1'); } catch(e){}
+    maybeShowIosHint();
+  }
+  function showStep(dir){
+    while (tourIdx > 0 && tourIdx < TOUR.length && TOUR[tourIdx].sel && !document.querySelector(TOUR[tourIdx].sel)) tourIdx += dir;
+    if (tourIdx >= TOUR.length) return endTour();
+    if (tourIdx < 0) tourIdx = 0;
+    const step = TOUR[tourIdx];
+    $('tourStep').textContent = (tourIdx+1)+' of '+TOUR.length;
+    $('tourTitle').textContent = step.title;
+    $('tourBody').textContent = step.body;
+    $('tourNext').textContent = step.next || 'Next';
+    $('tourBack').hidden = tourIdx === 0;
+    tourEl.hidden = false;
+    tourBusy = true;
+    if (step.enter){ step.enter(); render(); }
+    tourBusy = false;
+    const t = step.sel && document.querySelector(step.sel);
+    if (t) t.scrollIntoView({block:'center'});
+    requestAnimationFrame(placeTour);
+    $('tourNext').focus({preventScroll:true});
+  }
+  // Interactive steps move on by themselves once you've done the thing; otherwise keep the spotlight in place.
+  function tourAfterRender(){
+    if (tourBusy) return;
+    const step = TOUR[tourIdx];
+    if (step && step.done && step.done()){ tourIdx++; showStep(1); }
+    else requestAnimationFrame(placeTour);
+  }
+  function placeTour(){
+    if (tourIdx < 0) return;
+    const step = TOUR[tourIdx], t = step.sel && document.querySelector(step.sel);
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const dockH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock-h')) || 0;
+    const cw = Math.min(360, vw - 32);
+    tourCard.style.width = cw+'px';
+    const ch = tourCard.offsetHeight;
+    if (!t){
+      tourSpot.className = 'tour-spot none';
+      Object.assign(tourSpot.style, {left:(vw/2)+'px', top:(vh/2)+'px', width:'0px', height:'0px'});
+      tourCard.style.left = ((vw - cw)/2)+'px';
+      tourCard.style.top = Math.max(16, (vh - ch)/2 - 40)+'px';
+      return;
+    }
+    tourSpot.className = 'tour-spot';
+    const r = t.getBoundingClientRect(), pad = 6;
+    Object.assign(tourSpot.style, {left:(r.left-pad)+'px', top:(r.top-pad)+'px', width:(r.width+pad*2)+'px', height:(r.height+pad*2)+'px'});
+    const inDock = !!t.closest('#dock') && dockH > 0;
+    const floor = (inDock ? vh : vh - dockH) - 8;
+    let top;
+    if (!inDock && r.bottom + pad + 12 + ch <= floor) top = r.bottom + pad + 12;
+    else if (r.top - pad - 12 - ch >= 8) top = r.top - pad - 12 - ch;
+    else top = Math.max(8, Math.min(floor - ch, r.bottom + 12));
+    tourCard.style.top = top+'px';
+    tourCard.style.left = Math.max(16, Math.min(vw - cw - 16, r.left + r.width/2 - cw/2))+'px';
+  }
+  $('tourNext').addEventListener('click', () => { tourIdx++; showStep(1); });
+  $('tourBack').addEventListener('click', () => { tourIdx--; showStep(-1); });
+  $('tourSkip').addEventListener('click', endTour);
+  $('tourBtn').addEventListener('click', startTour);
+  window.addEventListener('scroll', () => { if (tourIdx >= 0) placeTour(); }, {passive:true});
+  window.addEventListener('resize', () => { if (tourIdx >= 0) placeTour(); });
+
+  // ---------- installing as an app ----------
+  // Android/Chrome offers an install prompt we can trigger from the menu.
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+  $('installBtn').addEventListener('click', async () => {
+    closeMenu();
+    if (!installEvt) return;
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch(e){}
+    installEvt = null; $('installBtn').hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; toast('Installed'); });
+  // iPhone has no install prompt, so show a one-time hint in Safari.
+  const IOS_HINT_KEY = 'word-sketchpad-ios-hint';
+  function maybeShowIosHint(){
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (!ios || standalone) return;
+    try { if (localStorage.getItem(IOS_HINT_KEY)) return; } catch(e){ return; }
+    $('iosHint').hidden = false;
+  }
+  $('iosHintClose').addEventListener('click', () => { $('iosHint').hidden = true; try { localStorage.setItem(IOS_HINT_KEY, '1'); } catch(e){} });
+  // Offline support: keeps the page and word list on the phone after the first visit.
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // Word list (5-7 letters, from the public-domain ENABLE list), loaded beside the page.
+  // Used only to flag complete words that probably aren't real.
+  fetch('words.txt').then(r => r.ok ? r.text() : Promise.reject(new Error('missing')))
+    .then(t => { WORDS = new Set(t.split('\n').filter(Boolean)); render(); })
+    .catch(() => {});
+
+  buildMatrix();
+  render();
+  syncDock();
+  // First visit: start the tour (only when this browser can remember that you've seen it).
+  try { if (!localStorage.getItem(TOUR_KEY)) setTimeout(startTour, 400); else maybeShowIosHint(); } catch(e){}
+})();
+</script>
+</body>
+</html>
