@@ -555,7 +555,14 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     } catch(e){}
     return null;
   }
-  function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} }
+  // While the tour runs, the practice board stands in for your 5-letter board; saving writes your real board.
+  function save(){
+    try {
+      const out = tourSaved ? Object.assign({}, st, { len:tourSaved.len, boards:Object.assign({}, st.boards, {5:tourSaved.board}) }) : st;
+      localStorage.setItem(KEY, JSON.stringify(out));
+    } catch(e){}
+  }
+  let tourSaved = null;
 
   let st = load() || defaultState();
   const B = () => st.boards[st.len];
@@ -586,7 +593,10 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     if (!quiet) toast('Hunch '+(r+1)+' is now current');
   }
   // Each length keeps its own board, so switching is safe and needs no confirmation.
-  function requestLength(n){ setLength(n); }
+  function requestLength(n){
+    if (tourSaved){ toast('Finish or skip the tour to change word length'); return; }
+    setLength(n);
+  }
   function setLength(n){
     if (n === st.len) return;
     st.len = n; save();
@@ -1252,40 +1262,92 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   // ---------- guided tour ----------
   // Steps whose target isn't on the board (say, no guesses yet) are skipped.
   const TOUR_KEY = 'word-sketchpad-toured';
+  // The tour plays a short pretend game on a practice board, then puts your own board back.
+  const g0 = () => B().guesses[0];
+  const hunchCount = () => Object.values(activeSk().h).reduce((n, a) => n + a.filter(Boolean).length, 0);
+  const listJoin = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ')+' and '+a[a.length-1];
   const TOUR = [
     { title:'Welcome to Hunchle',
-      body:"A notepad for 5-, 6- and 7-letter word games. It never suggests words. It keeps track of what you know and what you suspect, so the thinking stays yours.",
-      next:'Start tour' },
-    { sel:'.guess', title:'Played guesses',
-      body:"Words you've played sit at the top. Tap a tile to match the color the game gave you: gray, yellow, green. Everything else updates from these." },
-    { sel:'.sketch:not(.entry)', title:'Hunches',
-      body:'Each row here is a hunch: a word you think might work. Try it: tap a tile in this row.',
+      body:"Hunchle is a notepad for 5-, 6- and 7-letter word games. It never suggests words. Let's walk through a quick pretend game. Your own board is set aside until the tour ends.",
+      next:'Start' },
+    { sel:'.sketch.entry', title:'Enter a guess',
+      body:'This bottom row is your next guess. Type the word you played in your game. For this example, type CRANE, then press Enter.',
+      enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return B().guesses.length > 0; } },
+    { sel:'.guess', title:'Add the colors',
+      body(){
+        const g = g0();
+        if (g && g.word === 'CRANE') return "Now copy the colors the game showed you. In this pretend game, A is in the right spot and N is in the word but somewhere else. Tap A twice to make it green, and N once to make it yellow. The rest stay gray.";
+        return "Now copy the colors the game showed you. For this example, tap one tile twice to make it green and another tile once to make it yellow. The rest stay gray.";
+      },
+      enter(){ const g = g0(); if (g && g.marks.every(m => m === -1)) g.marks = g.marks.map(() => 0); },
+      done(){ const g = g0(); return !!g && g.marks.includes(2) && g.marks.includes(1); } },
+    { sel:'#tray', title:'The keyboard keeps score',
+      body(){
+        const g = g0(); if (!g) return 'The keyboard colors each letter by what your guesses told you.';
+        const F = facts(), letters = [...new Set(g.word)];
+        const green = letters.filter(L => F.placed[L] > 0), amber = letters.filter(L => !F.placed[L] && F.min[L] > 0), dark = letters.filter(L => F.out(L));
+        const parts = [];
+        if (green.length) parts.push(listJoin(green)+' turned green (right spot)');
+        if (amber.length) parts.push(listJoin(amber)+' turned amber (in the word, spot unknown)');
+        if (dark.length) parts.push(listJoin(dark)+' went dark (not in the word)');
+        return 'Look at the keyboard: '+parts.join(', ')+'. Every guess you add updates it.';
+      } },
+    { sel:'#tray', title:'It follows your spot',
+      enter(){ const g = g0(), j = g ? g.marks.indexOf(1) : -1; ui.cursor = {row:'e', slot: j >= 0 ? j : 0}; },
+      body(){
+        const g = g0(), j = g ? g.marks.indexOf(1) : -1;
+        if (j < 0) return "The keyboard also reacts to the spot your cursor is on. A red ✕ on a key means that letter can't go in that spot.";
+        const L = g.word[j];
+        return 'Your cursor is now on spot '+(j+1)+' of the next guess, where '+L+' was yellow. So the '+L+" key shows a red ✕: "+L+' is in the word, just not in this spot. Move to another spot and the ✕ goes away.';
+      } },
+    { sel:'.sketch-list .sketch', title:'Try ideas in a hunch',
+      body:'Before you guess again, work out ideas in a hunch. Tap a tile in this hunch row to start.',
       enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return ui.cursor.row !== 'e'; } },
     { sel:'.sketch.active', title:'Maybe or doubtful',
-      body:'Type a letter into the selected tile. Type the same letter again to call it ? maybe, again for \u2715 doubtful, and once more to clear it. In a hunch the cursor stays put.' },
+      body:'Type a letter, then type the same letter again. The second time calls it ? maybe for this spot. A third time makes it ✕ doubtful, and a fourth clears it. In a hunch the cursor stays put.',
+      enter(){ tourBase = hunchCount(); }, done(){ return hunchCount() > tourBase; } },
+    { sel:'#tray', title:'The keyboard follows your hunch',
+      body(){
+        const sk = activeSk(), s = ui.cursor.slot, L = LETTERS.find(x => hunchOf(sk, x, s));
+        if (!L) return "The keyboard shows the current hunch's maybe and doubtful letters for the spot you're on.";
+        const maybe = hunchOf(sk, L, s) === 5;
+        return 'The '+L+' key now shows '+(maybe ? 'a ?' : "a gray ✕")+', because this hunch calls '+L+' '+(maybe ? 'maybe' : 'doubtful')+' for spot '+(s+1)+'. When you type your next guess, the keyboard keeps showing the current hunch, so your thinking stays in view.';
+      } },
     { sel:'.add-sketch', title:'More than one hunch',
-      body:'Have another idea? Start a new hunch. Try it: tap the + next to Hunches.',
+      body:'Torn between two ideas? Tap the + next to Hunches to start another hunch.',
       enter(){ tourBase = B().sketches.length; }, done(){ return B().sketches.length > tourBase; } },
     { sel:'.sketch-list', title:'Each hunch works independently',
-      body:"Maybe and doubtful letters belong to the hunch you set them in. P can be maybe for spot 1 in one hunch and doubtful in another, and they never clash. Facts from your guesses apply to every hunch." },
+      body:"The new hunch starts clean: its maybe and doubtful letters are separate from the first hunch's, and the keyboard switched over to it. Facts from your guesses still apply to every hunch." },
     { sel:'.sketch.active', title:'The current hunch',
-      body:"The blue border shows the current hunch. The keyboard and the Grid follow it. Tap a tile to switch hunches, or tap the circle at the end of another hunch to switch without moving your cursor." },
-    { sel:'.sketch.entry', title:'Next guess',
-      body:'Type the word you\'ll play here. The cursor moves along as you type, and Enter plays it. Enter on a hunch copies it down here.' },
-    { sel:'#tray', title:'Keyboard',
-      body:"Key colors show what you know about each letter. For the spot you're on, the corners show the current hunch: ? maybe, gray ✕ doubtful, red ✕ ruled out, green ! the only spot left." },
+      body:'The blue border shows the current hunch, the one the keyboard and the Grid follow. Tap a tile in another hunch, or the circle at its end, to switch.' },
     { sel:'.ledger', title:'Grid',
       body:'Open the Grid to see every letter in every spot. Labels on the left show counts: 2+ means at least two, ×1 means exactly one.' },
     { sel:'#lenSwitch', title:'Word length',
       body:'Slide or tap the switch to change between 5, 6 and 7 letters. Each length keeps its own board.' },
     { sel:'#menuBtn', title:'Menu',
-      body:'Help, this tour and Clear board live here.', next:'Done' }
+      body:'Help, this tour and Clear board live here. When you tap Done, your own board comes back.', next:'Done' }
   ];
   let tourIdx = -1, tourBusy = false, tourBase = 0;
   const tourEl = $('tour'), tourCard = $('tourCard'), tourSpot = $('tourSpot');
-  function startTour(){ closeMenu(); tourIdx = 0; showStep(1); }
+  function practiceBoard(){ return blankBoard(5); }
+  function startTour(){
+    closeMenu();
+    if (!tourSaved){
+      tourSaved = { len:st.len, board:st.boards[5], undo:undoStacks[5].slice() };
+      st.boards[5] = practiceBoard(); st.len = 5; undoStacks[5] = [];
+      ui.cursor = {row:'e', slot:0}; ui.hl = null;
+      buildMatrix();
+    }
+    tourIdx = 0; showStep(1);
+  }
   function endTour(){
     tourIdx = -1; tourEl.hidden = true;
+    if (tourSaved){
+      st.boards[5] = tourSaved.board; st.len = tourSaved.len; undoStacks[5] = tourSaved.undo;
+      tourSaved = null;
+      ui.cursor = {row:'e', slot:0}; ui.hl = null;
+      buildMatrix(); render(); save();
+    }
     try { localStorage.setItem(TOUR_KEY, '1'); } catch(e){}
     maybeShowIosHint();
   }
@@ -1296,17 +1358,18 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     const step = TOUR[tourIdx];
     $('tourStep').textContent = (tourIdx+1)+' of '+TOUR.length;
     $('tourTitle').textContent = step.title;
-    $('tourBody').textContent = step.body;
     $('tourNext').textContent = step.next || 'Next';
     $('tourBack').hidden = tourIdx === 0;
     tourEl.hidden = false;
     tourBusy = true;
     if (step.enter){ step.enter(); render(); }
     tourBusy = false;
+    $('tourBody').textContent = typeof step.body === 'function' ? step.body() : step.body;
     const t = step.sel && document.querySelector(step.sel);
     if (t) t.scrollIntoView({block:'center'});
     requestAnimationFrame(placeTour);
-    $('tourNext').focus({preventScroll:true});
+    if (!step.done) $('tourNext').focus({preventScroll:true});
+    else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
   // Interactive steps move on by themselves once you've done the thing; otherwise keep the spotlight in place.
   function tourAfterRender(){
