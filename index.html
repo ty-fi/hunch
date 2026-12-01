@@ -354,7 +354,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       <p><b>Word check.</b> When a hunch or the next guess is full, it's checked against a word list, and a dashed red <b>Probably not a word</b> chip appears if it isn't there. Your game's list may differ a little.</p>
       <p><b>About the word list.</b> The check uses <b>ENABLE</b> (Enhanced North American Benchmark Lexicon), a public-domain list of about 173,000 English words that many word games are built on. Only its 5-, 6- and 7-letter words are used here, about 47,000 in all. This copy comes from <a href="https://github.com/dolph/dictionary" target="_blank" rel="noopener">github.com/dolph/dictionary</a> (enable1.txt).</p>
       <p><b>Keyboard.</b> Key colors show what you know about each letter. For the spot the cursor is on, keys also show the current hunch's <b>?</b> maybe and gray <b>&#x2715;</b> doubtful letters, and red <b>&#x2715;</b> for ruled out. The arrows move between spots.</p>
-      <p><b>Grid.</b> Open it to see every letter in every spot. Each cell is about one spot: green <b>here</b>, <b>&#x2715;</b> ruled out, or the current hunch's maybe and doubtful letters. Facts from your guesses fill in on their own. To add your own, pick Here, Not here, Maybe or Doubtful above the grid, then tap or drag across cells. Here and Not here apply everywhere; Maybe and Doubtful apply to the current hunch.</p>
+      <p><b>Letter grid.</b> Open it to see every letter in every spot. Each cell is about one spot: green <b>here</b>, <b>&#x2715;</b> ruled out, or the current hunch's maybe and doubtful letters. Facts from your guesses fill in on their own. To add your own, pick Here, Not here, Maybe or Doubtful above the letter grid, then tap or drag across cells. Here and Not here apply everywhere; Maybe and Doubtful apply to the current hunch.</p>
       <p><b>Letter labels</b> down the left side describe the whole word. Amber means the letter is in the word somewhere; struck through means it isn't. <b>2+</b> means at least two copies, and <b>&times;1</b> means exactly one (the game showed a gray copy alongside). Once every copy of a letter is placed, its other spots are ruled out. A green <b>!</b> marks the only spot left where a letter can go.</p>
     </div>
   </details>
@@ -385,7 +385,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
 
     <section class="panel ledger" aria-label="Letter grid">
       <details class="gridpane" id="gridPane">
-        <summary><h2>Grid</h2><span class="gsub" id="gridSub"></span></summary>
+        <summary><h2>Letter grid</h2><span class="gsub" id="gridSub"></span></summary>
         <div class="brushes" id="brushes"></div>
         <div class="matrix" id="matrix"></div>
       </details>
@@ -797,7 +797,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^[a-zA-Z]$/.test(e.key)){ e.preventDefault(); typeLetter(e.key.toUpperCase()); return; }
-    if (e.key in KEY_TO_BRUSH){ ui.brush = KEY_TO_BRUSH[e.key]; renderBrushes(); toast('Grid: '+STATES[ui.brush].long); return; }
+    if (e.key in KEY_TO_BRUSH){ ui.brush = KEY_TO_BRUSH[e.key]; renderBrushes(); toast('Letter grid: '+STATES[ui.brush].long); return; }
     if (e.key==='Backspace' || e.key==='Delete'){ e.preventDefault(); backspace(); return; }
     if (e.key==='ArrowLeft'){ e.preventDefault(); moveCursor(-1,0); }
     else if (e.key==='ArrowRight'){ e.preventDefault(); moveCursor(1,0); }
@@ -1268,16 +1268,16 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   const listJoin = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ')+' and '+a[a.length-1];
   const TOUR = [
     { title:'Welcome to Hunchle',
-      body:"Hunchle is a notepad for 5-, 6- and 7-letter word games. It never suggests words. Let's walk through a quick pretend game. Your own board is set aside until the tour ends.",
-      next:'Start' },
+      body:"Hunchle is a notepad for word games like Wordle. It won't suggest words. It just helps you keep track of what you know and what you suspect. Let's play a quick pretend round. Your own board will be right where you left it when we're done.",
+      next:"Let's go" },
     { sel:'.sketch.entry', title:'Enter a guess',
-      body:'This bottom row is your next guess. Type the word you played in your game. For this example, type CRANE, then press Enter.',
+      body:"Start in the bottom row. Type CRANE and press Enter, as if you'd just played it.",
       enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return B().guesses.length > 0; } },
     { sel:'.guess', title:'Add the colors',
       body(){
         const g = g0();
-        if (g && g.word === 'CRANE') return "Now copy the colors the game showed you. In this pretend game, A is in the right spot and N is in the word but somewhere else. Tap A twice to make it green, and N once to make it yellow. The rest stay gray.";
-        return "Now copy the colors the game showed you. For this example, tap one tile twice to make it green and another tile once to make it yellow. The rest stay gray.";
+        if (g && g.word === 'CRANE') return "Now tell Hunchle what the game said. Let's say A came back green and N came back yellow. Tap A twice and N once. Everything else stays gray.";
+        return "Now tell Hunchle what the game said. Tap one tile twice to make it green and another once to make it yellow. Everything else stays gray.";
       },
       enter(){ const g = g0(); if (g && g.marks.every(m => m === -1)) g.marks = g.marks.map(() => 0); },
       done(){ const g = g0(); return !!g && g.marks.includes(2) && g.marks.includes(1); } },
@@ -1285,47 +1285,48 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       body(){
         const g = g0(); if (!g) return 'The keyboard colors each letter by what your guesses told you.';
         const F = facts(), letters = [...new Set(g.word)];
-        const green = letters.filter(L => F.placed[L] > 0), amber = letters.filter(L => !F.placed[L] && F.min[L] > 0), dark = letters.filter(L => F.out(L));
+        const green = letters.filter(L => F.placed[L] > 0), amber = letters.filter(L => !F.placed[L] && F.min[L] > 0), out = letters.filter(L => F.out(L));
         const parts = [];
-        if (green.length) parts.push(listJoin(green)+' turned green (right spot)');
-        if (amber.length) parts.push(listJoin(amber)+' turned amber (in the word, spot unknown)');
-        if (dark.length) parts.push(listJoin(dark)+' went dark (not in the word)');
-        return 'Look at the keyboard: '+parts.join(', ')+'. Every guess you add updates it.';
+        if (green.length) parts.push(listJoin(green)+' '+(green.length > 1 ? 'are' : 'is')+' green');
+        if (amber.length) parts.push(listJoin(amber)+' '+(amber.length > 1 ? 'are' : 'is')+' amber');
+        if (out.length) parts.push(listJoin(out)+' '+(out.length > 1 ? 'are' : 'is')+' out');
+        const said = parts.length > 2 ? parts.slice(0, -1).join(', ')+', and '+parts[parts.length-1] : parts.join(' and ');
+        return 'Check the keyboard: '+said+'. It catches up every time you add a guess.';
       } },
-    { sel:'#tray', title:'It follows your spot',
+    { sel:'#tray', title:'It knows where you are',
       enter(){ const g = g0(), j = g ? g.marks.indexOf(1) : -1; ui.cursor = {row:'e', slot: j >= 0 ? j : 0}; },
       body(){
         const g = g0(), j = g ? g.marks.indexOf(1) : -1;
-        if (j < 0) return "The keyboard also reacts to the spot your cursor is on. A red ✕ on a key means that letter can't go in that spot.";
+        if (j < 0) return "The keyboard also pays attention to the spot your cursor is on. A red ✕ means that letter can't go there.";
         const L = g.word[j];
-        return 'Your cursor is now on spot '+(j+1)+' of the next guess, where '+L+' was yellow. So the '+L+" key shows a red ✕: "+L+' is in the word, just not in this spot. Move to another spot and the ✕ goes away.';
+        return "Your cursor just moved to spot "+(j+1)+", where "+L+" was yellow. That's why "+L+" has a red ✕: it's in the word, just not there. Move to another spot and the ✕ goes away.";
       } },
-    { sel:'.sketch-list .sketch', title:'Try ideas in a hunch',
-      body:'Before you guess again, work out ideas in a hunch. Tap a tile in this hunch row to start.',
+    { sel:'.sketch-list .sketch', title:'Try a hunch',
+      body:'Before your next guess, try out an idea. Each row in the middle is a hunch. Tap a tile in this one.',
       enter(){ ui.cursor = {row:'e', slot:0}; }, done(){ return ui.cursor.row !== 'e'; } },
     { sel:'.sketch.active', title:'Maybe or doubtful',
-      body:'Type a letter, then type the same letter again. The second time calls it ? maybe for this spot. A third time makes it ✕ doubtful, and a fourth clears it. In a hunch the cursor stays put.',
+      body:"Type a letter, then type it again. Now it's a maybe (?). Type it once more for doubtful (✕), and again to clear it. The cursor stays put here, so you can keep trying.",
       enter(){ tourBase = hunchCount(); }, done(){ return hunchCount() > tourBase; } },
-    { sel:'#tray', title:'The keyboard follows your hunch',
+    { sel:'#tray', title:'Your hunch shows up here too',
       body(){
         const sk = activeSk(), s = ui.cursor.slot, L = LETTERS.find(x => hunchOf(sk, x, s));
-        if (!L) return "The keyboard shows the current hunch's maybe and doubtful letters for the spot you're on.";
+        if (!L) return "The keyboard shows what your current hunch thinks about the spot you're on.";
         const maybe = hunchOf(sk, L, s) === 5;
-        return 'The '+L+' key now shows '+(maybe ? 'a ?' : "a gray ✕")+', because this hunch calls '+L+' '+(maybe ? 'maybe' : 'doubtful')+' for spot '+(s+1)+'. When you type your next guess, the keyboard keeps showing the current hunch, so your thinking stays in view.';
+        return 'See the '+(maybe ? '?' : '✕')+' on '+L+"? The keyboard shows what your current hunch thinks about the spot you're on, so your ideas stay in front of you while you type your real guess.";
       } },
-    { sel:'.add-sketch', title:'More than one hunch',
-      body:'Torn between two ideas? Tap the + next to Hunches to start another hunch.',
+    { sel:'.add-sketch', title:'Got another idea?',
+      body:'Tap the + next to Hunches to start a second one.',
       enter(){ tourBase = B().sketches.length; }, done(){ return B().sketches.length > tourBase; } },
-    { sel:'.sketch-list', title:'Each hunch works independently',
-      body:"The new hunch starts clean: its maybe and doubtful letters are separate from the first hunch's, and the keyboard switched over to it. Facts from your guesses still apply to every hunch." },
-    { sel:'.sketch.active', title:'The current hunch',
-      body:'The blue border shows the current hunch, the one the keyboard and the Grid follow. Tap a tile in another hunch, or the circle at its end, to switch.' },
-    { sel:'.ledger', title:'Grid',
-      body:'Open the Grid to see every letter in every spot. Labels on the left show counts: 2+ means at least two, ×1 means exactly one.' },
+    { sel:'.sketch-list', title:'Each hunch is separate',
+      body:"The new hunch starts fresh. What you set a moment ago belongs to the first hunch, so it's gone from the keyboard. What your guesses told you still counts everywhere." },
+    { sel:'.sketch.active', title:'Switching hunches',
+      body:"The blue border shows which hunch you're in, and the keyboard and letter grid follow along. To switch, tap any tile in another hunch, or the circle at the end of its row." },
+    { sel:'.ledger', title:'Letter grid',
+      body:'Open the letter grid to see every letter in every spot at once. The small numbers on the left are about repeats: 2+ means at least two, ×1 means exactly one.' },
     { sel:'#lenSwitch', title:'Word length',
-      body:'Slide or tap the switch to change between 5, 6 and 7 letters. Each length keeps its own board.' },
-    { sel:'#menuBtn', title:'Menu',
-      body:'Help, this tour and Clear board live here. When you tap Done, your own board comes back.', next:'Done' }
+      body:'Playing a 6- or 7-letter puzzle? Slide this switch. Each length keeps its own board.' },
+    { sel:'#menuBtn', title:"That's it",
+      body:'Help, this tour and Clear board live in this menu. Tap Done and your own board comes back.', next:'Done' }
   ];
   let tourIdx = -1, tourBusy = false, tourBase = 0;
   const tourEl = $('tour'), tourCard = $('tourCard'), tourSpot = $('tourSpot');
