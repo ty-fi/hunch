@@ -1257,7 +1257,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     { sel:'.guess', title:'Add your results',
       body(){
         const g = g0();
-        if (g && g.word === 'CRANE') return "Fill in the results from your guess. In this example, let's assume that A showed as green and C showed as yellow. Tap A twice and N once.";
+        if (g && g.word === 'CRANE') return "Fill in the results from your guess. In this example, let's assume that C showed as yellow and A showed as green. Tap C once and A twice.";
         return "Fill in the results from your guess. Tap one tile twice to make it green and another once to make it yellow.";
       },
       enter(){ const g = g0(); if (g && g.marks.every(m => m === -1)) g.marks = g.marks.map(() => 0); },
