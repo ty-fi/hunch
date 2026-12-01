@@ -1,4 +1,4 @@
-# Inkling
+# Hunch
 
 A notepad for 5-, 6- and 7-letter word games. It keeps track of what you know and what you suspect, letter by letter and spot by spot. It never suggests words.
 
