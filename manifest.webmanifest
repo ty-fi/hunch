@@ -1,6 +1,6 @@
 {
-  "name": "Hunchle",
-  "short_name": "Hunchle",
+  "name": "Inkling",
+  "short_name": "Inkling",
   "description": "A notepad for 5-, 6- and 7-letter word games. Keep track of what you know and what you suspect. It never suggests words.",
   "start_url": "./",
   "scope": "./",
