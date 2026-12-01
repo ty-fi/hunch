@@ -364,12 +364,6 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     <button class="btn sm" id="iosHintClose" type="button">Got it</button>
   </div>
 
-  <div class="note" id="exampleNote" hidden>
-    <span><strong>Example game.</strong> Two guesses are played and two hunches are started so you can see how it works.</span>
-    <button class="btn sm" id="exampleClear" type="button">Start my own game</button>
-    <button class="btn sm" id="exampleKeep" type="button">Keep it</button>
-  </div>
-
   <main class="bench">
     <div class="col">
       <section class="panel">
@@ -446,7 +440,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   function blankSketch(n){ return { letters:emptyRow(n), h:{} }; }
   function blankBoard(n){
     const cells = {}; LETTERS.forEach(l => cells[l] = Array(n).fill(0));
-    return { v:4, cells, sketches:[blankSketch(n)], active:0, entry:emptyRow(n), guesses:[], example:false };
+    return { v:4, cells, sketches:[blankSketch(n)], active:0, entry:emptyRow(n), guesses:[] };
   }
   function hunchOf(sk, L, s){ return (sk && sk.h[L] && sk.h[L][s]) || 0; }
   function setHunch(sk, L, s, v){
@@ -493,15 +487,6 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     });
     return { spot, min, exact, out, isHere, hereAt, placed, full, must };
   }
-  function exampleBoard(){
-    const b = blankBoard(5); b.example = true;
-    b.guesses = [{word:'CRANE', marks:[0,0,2,2,0]},{word:'SLOTH', marks:[0,2,0,1,0]}];
-    b.sketches = [
-      { letters:['','L','A','N','T'], h:{ P:[5,0,0,0,0], B:[5,0,0,0,0] } },
-      { letters:['G','L','A','N','T'], h:{ G:[6,0,0,0,0] } }
-    ];
-    return b;
-  }
   function normalizeBoard(o, n){
     const b = blankBoard(n);
     if (!o) return b;
@@ -532,7 +517,6 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       b.sketches = o.drafts.map(r => ({ letters:normLetters(r, n), h:normH(legacyH) }));
     b.entry = o.v === 4 ? normLetters(o.entry, n) : emptyRow(n);
     b.active = Math.max(0, Math.min(b.sketches.length-1, o.active|0));
-    b.example = !!o.example;
     // Boards from before v3 wrote guess facts into the cells. Clear those copies; they're derived now.
     if (o.v !== 3 && o.v !== 4 && o.cells){
       const F = derive(b, n);
@@ -540,7 +524,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     }
     return b;
   }
-  function defaultState(){ return { len:5, boards:{5:exampleBoard(), 6:blankBoard(6), 7:blankBoard(7)} }; }
+  function defaultState(){ return { len:5, boards:{5:blankBoard(5), 6:blankBoard(6), 7:blankBoard(7)} }; }
   function load(){
     try {
       const raw = localStorage.getItem(KEY);
@@ -1140,7 +1124,6 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     clampCursor(); D = null;
     renderMatrix(); renderTray(); renderBoard(); renderBrushes();
     renderDock();
-    $('exampleNote').hidden = !B().example;
     if (tourIdx >= 0) tourAfterRender();
     syncSwitch();
     setHL(ui.hl);
@@ -1220,8 +1203,6 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     b.classList.add('danger-armed'); b.textContent = 'Tap again to clear';
     armT = setTimeout(() => { b.classList.remove('danger-armed'); b.textContent = 'Clear board'; }, 3000);
   });
-  $('exampleClear').addEventListener('click', clearBoard);
-  $('exampleKeep').addEventListener('click', () => { B().example = false; save(); render(); });
 
 
   // ---------- docked keyboard ----------
