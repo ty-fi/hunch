@@ -217,6 +217,14 @@ kbd{font-family:var(--f-tile);font-size:11px;border:1px solid var(--line);border
 .tile.must .badge{color:var(--here)}
 .tile.must .ghost-l{color:var(--here);opacity:.5}
 
+/* Check slot: one letter; its ruled-out spots show as faded ✕ in the next guess */
+.probe{display:flex;align-items:center;gap:10px;padding:0 11px;scroll-margin-top:16px;scroll-margin-bottom:calc(var(--dock-h, 0px) + 16px)}
+.probe .tile{cursor:pointer}
+.probe .tile.empty{border-color:var(--line)}
+.probe-msg{color:var(--muted);font-size:13px;min-width:0;flex:1}
+.tile .probe-x{position:absolute;left:3px;bottom:1px;color:var(--rule);opacity:.4;font:700 calc(var(--sz)*.26)/1 var(--f-body);pointer-events:none}
+.tile .probe-x.big{position:static;font-size:calc(var(--sz)*.42);opacity:.3}
+
 /* Played guesses on the board */
 .guess{display:flex;align-items:center;gap:8px;padding:2px 11px}
 .guess .tile{cursor:pointer;touch-action:manipulation}
@@ -350,7 +358,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     <div class="help-body">
       <p>Hunch is a notepad for your thinking. It never suggests words.</p>
       <p><b>Hunches.</b> Each row in the middle is a hunch: a word you think might work. Each hunch works independently, so you can try several ideas side by side. The <b>+</b> next to Hunches starts another. Select a tile and type, or drag letters in. In a hunch the cursor stays on the tile you selected: a new letter replaces it, and the same letter again (or tapping the tile again) calls it <b>maybe</b>, then <b>doubtful</b>, then clears it. The hunch with the blue border is the <b>current</b> one; tap a hunch, or its circle, to switch. Faint letters show spots you've already confirmed.</p>
-      <p><b>Next guess.</b> The bottom row works like the game: the cursor moves along as you type, and <b>Enter</b> plays it. While you type there, the keyboard follows the current hunch. Enter on a hunch copies it into the next guess. Tap a played guess's tiles until they match the game's colors: gray, yellow, green. <b>&#x2715;</b> removes a guess or a hunch.</p>
+      <p><b>Next guess.</b> The bottom row works like the game: the cursor moves along as you type, and <b>Enter</b> plays it. While you type there, the keyboard follows the current hunch. Enter on a hunch copies it into the next guess. The single slot below the next guess checks one letter: put a letter there and every space where it's ruled out shows a faded red <b>&#x2715;</b> in the next guess. Tap a played guess's tiles until they match the game's colors: gray, yellow, green. <b>&#x2715;</b> removes a guess or a hunch.</p>
       <p><b>Word check.</b> When a hunch or the next guess is full, it's checked against a word list, and a dashed red <b>Probably not a word</b> chip appears if it isn't there. Your game's list may differ a little.</p>
       <p><b>About the word list.</b> The check uses <b>ENABLE</b> (Enhanced North American Benchmark Lexicon), a public-domain list of about 173,000 English words that many word games are built on. Only its 5-, 6- and 7-letter words are used here, about 47,000 in all. This copy comes from <a href="https://github.com/dolph/dictionary" target="_blank" rel="noopener">github.com/dolph/dictionary</a> (enable1.txt).</p>
       <p><b>Keyboard.</b> Key colors show what you know about each letter. For the spot the cursor is on, keys also show the current hunch's <b>?</b> maybe and gray <b>&#x2715;</b> doubtful letters, and red <b>&#x2715;</b> for ruled out. The arrows move between spots.</p>
@@ -440,7 +448,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   function blankSketch(n){ return { letters:emptyRow(n), h:{} }; }
   function blankBoard(n){
     const cells = {}; LETTERS.forEach(l => cells[l] = Array(n).fill(0));
-    return { v:4, cells, sketches:[blankSketch(n)], active:0, entry:emptyRow(n), guesses:[] };
+    return { v:4, cells, sketches:[blankSketch(n)], active:0, entry:emptyRow(n), probe:[''], guesses:[] };
   }
   function hunchOf(sk, L, s){ return (sk && sk.h[L] && sk.h[L][s]) || 0; }
   function setHunch(sk, L, s, v){
@@ -516,6 +524,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     else if (Array.isArray(o.drafts) && o.drafts.length)   // older boards: hunches were shared, so each sketch gets a copy
       b.sketches = o.drafts.map(r => ({ letters:normLetters(r, n), h:normH(legacyH) }));
     b.entry = o.v === 4 ? normLetters(o.entry, n) : emptyRow(n);
+    b.probe = normLetters(o.probe, 1);
     b.active = Math.max(0, Math.min(b.sketches.length-1, o.active|0));
     // Boards from before v3 wrote guess facts into the cells. Clear those copies; they're derived now.
     if (o.v !== 3 && o.v !== 4 && o.cells){
@@ -552,10 +561,12 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   const B = () => st.boards[st.len];
   const N = () => st.len;
   const activeSk = () => B().sketches[B().active];
-  // cursor.row is a sketch index, or 'e' for the guess row at the bottom
+  // cursor.row is a sketch index, 'e' for the guess row, or 'p' for the one-letter check slot below it.
+  // On 'p', cursor.slot keeps the guess row's spot so moving back up lands where you were.
   const ui = { brush:1, cursor:{row:'e', slot:0}, hl:null };
   const undoStacks = {5:[], 6:[], 7:[]};
-  const rowArr = r => r === 'e' ? B().entry : B().sketches[r].letters;
+  const rowArr = r => r === 'e' ? B().entry : r === 'p' ? B().probe : B().sketches[r].letters;
+  const curSpot = () => ui.cursor.row === 'p' ? null : ui.cursor.slot;
 
   function pushUndo(){ const u = undoStacks[N()]; u.push(JSON.stringify(B())); if (u.length > 200) u.shift(); }
   function mut(fn){ pushUndo(); fn(); save(); render(); }
@@ -568,7 +579,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     const b = B(), c = ui.cursor;
     if (!b.sketches.length) b.sketches.push(blankSketch(N()));
     b.active = Math.max(0, Math.min(b.sketches.length-1, b.active|0));
-    if (c.row !== 'e' && c.row >= b.sketches.length) c.row = b.sketches.length - 1;
+    if (c.row !== 'e' && c.row !== 'p' && c.row >= b.sketches.length) c.row = b.sketches.length - 1;
     c.slot = Math.max(0, Math.min(N()-1, c.slot));
   }
   function setActive(r, quiet){
@@ -718,7 +729,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   document.addEventListener('pointerup', e => endDrag(e, false));
   document.addEventListener('pointercancel', e => endDrag(e, true));
 
-  const parseRow = v => v === 'e' ? 'e' : +v;
+  const parseRow = v => v === 'e' || v === 'p' ? v : +v;
   function drop(p, t){
     if (!t){
       if (p.from) { mut(() => { rowArr(p.from.row)[p.from.slot] = ''; }); toast('Removed '+p.letter); }
@@ -731,11 +742,12 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       mut(() => {
         const arr = rowArr(r), prev = arr[s];
         arr[s] = p.letter;
-        // Dragging out of the guess row into a sketch copies the letter; moves within a row (or between sketches) swap.
-        const copy = p.from && p.from.row === 'e' && r !== 'e';
+        // Dragging out of the guess row into a sketch copies the letter, and so does anything into or out of
+        // the check slot; moves within a row (or between sketches) swap.
+        const copy = p.from && ((p.from.row === 'e' && r !== 'e') || p.from.row === 'p' || r === 'p');
         if (p.from && !copy) rowArr(p.from.row)[p.from.slot] = prev;
-        ui.cursor = {row:r, slot:s};
-        if (r !== 'e') B().active = r;
+        ui.cursor = r === 'p' ? {row:'p', slot:ui.cursor.slot} : {row:r, slot:s};
+        if (r !== 'e' && r !== 'p') B().active = r;
       });
     } else if (k==='cell'){
       mut(() => { setVal(t.dataset.letter, +t.dataset.slot, p.value, p.value); });
@@ -750,6 +762,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   function typeLetter(L){
     const c = ui.cursor;
     if (c.row === 'e') mut(() => { B().entry[c.slot] = L; c.slot = Math.min(N()-1, c.slot+1); });
+    else if (c.row === 'p') mut(() => { B().probe[0] = L; });
     else {
       const sk = B().sketches[c.row];
       if (sk.letters[c.slot] === L) cycleHunch(L, c.slot, c.row);
@@ -759,6 +772,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   }
   function backspace(){
     const c = ui.cursor, arr = rowArr(c.row);
+    if (c.row === 'p'){ if (arr[0]) mut(() => { arr[0] = ''; }); return; }
     let s = c.slot;
     if (c.row === 'e' && !arr[s] && s > 0) s--;
     if (arr[s]) mut(() => { arr[s] = ''; c.slot = s; });
@@ -767,11 +781,11 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   }
   function moveCursor(dx, dy){
     const c = ui.cursor;
-    if (dx) c.slot = Math.max(0, Math.min(N()-1, c.slot+dx));
+    if (dx && c.row !== 'p') c.slot = Math.max(0, Math.min(N()-1, c.slot+dx));
     if (dy){
-      const rows = [...B().sketches.keys(), 'e'];
+      const rows = [...B().sketches.keys(), 'e', 'p'];
       let i = rows.indexOf(c.row); i = Math.max(0, Math.min(rows.length-1, i+dy)); c.row = rows[i];
-      if (c.row !== 'e') setActive(c.row, true);
+      if (c.row !== 'e' && c.row !== 'p') setActive(c.row, true);
     }
     render();
   }
@@ -944,17 +958,17 @@ body.dragging,body.dragging *{cursor:grabbing !important}
         c.setAttribute('aria-label', c.title);
       }
     });
-    colHeads.forEach((h,s) => h.classList.toggle('on', ui.cursor.slot===s));
+    colHeads.forEach((h,s) => h.classList.toggle('on', curSpot()===s));
     $('gridSub').textContent = B().sketches.length > 1 ? 'Showing hunch '+(B().active+1) : '';
   }
   // Key fill shows what you know about the letter overall. Corner marks show the active
   // sketch's hunches (and ruled-out facts) for the spot the cursor is on.
   function renderTray(){
-    const s = ui.cursor.slot, F = facts(), sk = activeSk();
+    const s = curSpot(), F = facts(), sk = activeSk();
     LETTERS.forEach(L => {
       const k = keyEls[L], sum = summary(L);
       let cls = 'key ' + (sum === 'k-hunch' ? '' : sum), badge = '', note = '';
-      if (!F.out(L)){
+      if (s !== null && !F.out(L)){
         const d = disp(L, s, sk);
         if (d.v === 4){ cls += ' sp-not'; badge = '✕'; note = ', ruled out in spot '+(s+1); }
         else if (d.v === 5){ cls += ' sp-maybe'; badge = '?'; note = ', maybe in spot '+(s+1)+' in this hunch'; }
@@ -1093,7 +1107,16 @@ body.dragging,body.dragging *{cursor:grabbing !important}
     const entry = el('div', 'sketch entry');
     const eline = el('div', 'sk-line');
     const etiles = el('div', 'tiles'); etiles.style.setProperty('--n', N());
-    b.entry.forEach((L, s) => etiles.appendChild(slotTile(L, s, 'e', activeSk(), true)));
+    const P = b.probe[0], ruledFor = P ? probeRuled(P) : [];
+    b.entry.forEach((L, s) => {
+      const t = slotTile(L, s, 'e', activeSk(), true);
+      // Faded ✕ where the checked letter can't go. A tile already holding that letter has its own red ✕.
+      if (ruledFor.includes(s) && L !== P){
+        t.appendChild(el('span', 'probe-x' + (!L && !t.querySelector('.ghost-l') ? ' big' : ''), '✕'));
+        t.setAttribute('aria-label', t.getAttribute('aria-label')+'. '+P+' is ruled out here');
+      }
+      etiles.appendChild(t);
+    });
     eline.appendChild(etiles);
     entry.appendChild(eline);
     if (b.entry.some(Boolean)){
@@ -1101,6 +1124,43 @@ body.dragging,body.dragging *{cursor:grabbing !important}
       if (chips.children.length){ const side = el('div', 'sk-side'); side.appendChild(chips); entry.appendChild(side); }
     }
     wrap.appendChild(entry);
+    wrap.appendChild(renderProbe(P, ruledFor));
+  }
+
+  // Spots (0-based) where L is ruled out by what you know. Hunches don't count.
+  function probeRuled(L){
+    const out = [];
+    for (let s=0;s<N();s++){ const v = disp(L, s, activeSk()).v; if (v === 3 || v === 4) out.push(s); }
+    return out;
+  }
+  // The check slot: one letter, and a line saying which spots it's ruled out of.
+  function renderProbe(P, ruledFor){
+    const box = el('div', 'probe');
+    const tiles = el('div', 'tiles'); tiles.style.setProperty('--n', N());
+    const t = el('button', 'tile' + (P ? '' : ' empty'), P); t.type = 'button';
+    t.dataset.drop = 'slot'; t.dataset.row = 'p'; t.dataset.slot = 0;
+    if (ui.cursor.row === 'p') t.classList.add('cur');
+    t.setAttribute('aria-label', P ? 'Checking '+P+'. Type another letter to check it instead' : 'Check a letter: select, then type or drag a letter here');
+    draggable(t, () => P ? {type:'letter', letter:P, from:{row:'p', slot:0}} : null,
+      () => { ui.cursor = {row:'p', slot:ui.cursor.slot}; render(); });
+    tiles.appendChild(t);
+    const F = facts();
+    let msg;
+    if (!P) msg = 'Check a letter: see where it\'s ruled out in the next guess.';
+    else if (F.out(P)) msg = P+' isn\'t in the word.';
+    else if (!ruledFor.length) msg = 'Nothing rules out '+P+' yet.';
+    else if (ruledFor.length === N()) msg = P+' is ruled out of every space.';
+    else msg = P+' is ruled out of space'+(ruledFor.length > 1 ? 's ' : ' ')+ruledFor.map(s => s+1).join(', ').replace(/, (\d+)$/, ' and $1')+'.';
+    const txt = el('span', 'probe-msg', msg);
+    txt.setAttribute('aria-live', 'polite');
+    box.append(tiles, txt);
+    if (P){
+      const x = el('button', 'gx', '✕'); x.type = 'button';
+      x.setAttribute('aria-label', 'Stop checking '+P); x.title = 'Clear';
+      x.addEventListener('click', () => mut(() => { B().probe[0] = ''; }));
+      box.appendChild(x);
+    }
+    return box;
   }
 
   function renderBrushes(){
@@ -1134,6 +1194,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   // Enter on the guess row plays it. Enter on a sketch copies that sketch into the guess row.
   function enterKey(){
     const c = ui.cursor;
+    if (c.row === 'p'){ ui.cursor = {row:'e', slot:c.slot}; render(); return; }
     if (c.row === 'e'){
       const row = B().entry;
       if (row.some(x => !x)){ toast('Fill all '+N()+' letters to play this row'); return; }
@@ -1214,17 +1275,17 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   }
   function revealCursor(){
     const cur = document.querySelector('.tile.cur');
-    const t = cur && cur.closest('.sketch');
+    const t = cur && cur.closest('.sketch, .probe');
     if (!t) return;
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     t.scrollIntoView({block:'nearest', behavior: reduce ? 'auto' : 'smooth'});
   }
   function renderDock(){
     const c = ui.cursor;
-    $('navL').disabled = c.slot === 0;
-    $('navR').disabled = c.slot === N()-1;
+    $('navL').disabled = c.row === 'p' || c.slot === 0;
+    $('navR').disabled = c.row === 'p' || c.slot === N()-1;
     const ek = $('enterKey');
-    ek.setAttribute('aria-label', c.row === 'e' ? 'Play the next guess' : 'Copy this hunch to the next guess');
+    ek.setAttribute('aria-label', c.row === 'e' ? 'Play the next guess' : c.row === 'p' ? 'Back to the next guess' : 'Copy this hunch to the next guess');
   }
 
   const dock = $('dock');
